@@ -11,12 +11,13 @@ try {
   await page.navigate(url);
   await sleep(450);
   await page.evaluate(`window.__soulbound.ui.unlockAll()`);
-  for (let i = 0; i < 6; i += 1) {
+  const total = await page.evaluate(`window.__soulbound.snapshot().progress.completed.length`);
+  for (let i = 0; i < total; i += 1) {
     await page.evaluate(`window.__soulbound.startLevel(${i}, {skipIntro:true})`);
     await sleep(280);
     await page.screenshot(join(root, 'shots', `level-${i + 1}.png`));
   }
-  console.log('gallery done');
+  console.log(`gallery done (${total} rooms)`);
 }
 finally {
   await browser.close();

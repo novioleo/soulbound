@@ -18,7 +18,7 @@ function cacheDom() {
   const ids = [
     'bgCanvas', 'heroCanvas', 'titleScreen', 'btnPlay', 'btnPlayText', 'btnSelect',
     'btnHelpTitle', 'titleProgress', 'selectScreen', 'btnSelectBack', 'selectProgress',
-    'levelGrid', 'gameScreen', 'hudTitle', 'hintLine', 'btnSound', 'btnRestart',
+    'actTabs', 'actSummary', 'levelGrid', 'gameScreen', 'hudTitle', 'hintLine', 'btnSound', 'btnRestart',
     'btnPause', 'coinPill', 'coinCount', 'playArea', 'stageWrap', 'gameCanvas', 'stageBanner', 'toast',
     'controlDock', 'btnSwitch', 'btnSkill', 'skillCaption', 'overlay'
   ];
@@ -55,6 +55,10 @@ function loadProgress() {
   } catch (_) {
     /* file:// origins can disable storage; the game still works without saving. */
   }
+  // Opening a later act should not require replaying a cleared previous act.
+  for (let i = 0; i < LEVELS.length - 1; i += 1) {
+    if (base.completed[i]) base.unlocked = Math.max(base.unlocked, i + 1);
+  }
   return base;
 }
 
@@ -77,6 +81,18 @@ function nextPlayableIndex() {
   return Math.min(progress.unlocked, LEVELS.length - 1);
 }
 
+function actOf(level) {
+  return level.act || 1;
+}
+
+function getAct(actId) {
+  return ACTS.find((act) => act.id === actId) || ACTS[0];
+}
+
+function indexesOfAct(actId) {
+  return LEVELS.map((level, index) => index).filter((index) => actOf(LEVELS[index]) === actId);
+}
+
 function markLevelCompleted(index) {
   if (!progress.completed[index]) progress.completed[index] = true;
   if (index + 1 < LEVELS.length) {
@@ -94,13 +110,13 @@ function updateTitleUI() {
   const next = nextPlayableIndex();
   if (count === 0) {
     setText(dom.btnPlayText, '开始旅程');
-    setText(dom.titleProgress, `第一幕 · 觉醒 · ${LEVELS.length} 个房间`);
+    setText(dom.titleProgress, `两幕 · 回环 · ${LEVELS.length} 个房间`);
   } else if (count === LEVELS.length) {
     setText(dom.btnPlayText, '重温回廊');
-    setText(dom.titleProgress, '第一幕 · 觉醒 · 全部房间已完成');
+    setText(dom.titleProgress, '两幕 · 回环 · 全部房间已完成');
   } else {
     setText(dom.btnPlayText, `继续旅程 · 房间 ${pad2(next + 1)}`);
-    setText(dom.titleProgress, `第一幕 · 觉醒 · 已完成 ${count} / ${LEVELS.length}`);
+    setText(dom.titleProgress, `两幕 · 回环 · 已完成 ${count} / ${LEVELS.length}`);
   }
 }
 
@@ -108,7 +124,23 @@ function renderLevelSelect() {
   const count = completedCount();
   setText(dom.selectProgress, `${pad2(count)} / ${pad2(LEVELS.length)} 已完成`);
   const next = nextPlayableIndex();
-  dom.levelGrid.innerHTML = LEVELS.map((level, index) => {
+  if (!ACTS.some((act) => act.id === state.selectAct)) state.selectAct = actOf(LEVELS[next]);
+  dom.actTabs.innerHTML = ACTS.map((act) => {
+    const indexes = indexesOfAct(act.id);
+    const actDone = indexes.filter((index) => progress.completed[index]).length;
+    const actOpen = indexes.some((index) => index <= progress.unlocked);
+    const active = act.id === state.selectAct;
+    return `<button class="act-tab${active ? ' is-active' : ''}${actOpen ? '' : ' is-locked'}" type="button" data-act="${act.id}" aria-pressed="${active}">
+      <span class="act-tab-main"><span class="act-tab-label">${act.label}</span><span class="act-tab-name">${act.name}</span></span>
+      <span class="act-tab-meta">${actDone} / ${indexes.length}${actOpen ? '' : ' · 未解锁'}</span>
+    </button>`;
+  }).join('');
+  const activeAct = getAct(state.selectAct);
+  const indexes = indexesOfAct(activeAct.id);
+  const actOpen = indexes.some((index) => index <= progress.unlocked);
+  dom.actSummary.innerHTML = `<strong>${activeAct.label} · ${activeAct.name}</strong><span>${escapeHtml(activeAct.blurb)}</span>${actOpen ? '' : '<em>完成上一幕的全部房间后，这一幕才会开启。</em>'}`;
+  dom.levelGrid.innerHTML = indexes.map((index) => {
+    const level = LEVELS[index];
     const unlocked = index <= progress.unlocked;
     const done = progress.completed[index];
     const nextClass = unlocked && !done && index === next ? ' is-next' : '';
@@ -148,6 +180,9 @@ function goTitle() {
   clearInputs();
   state.scene = 'title';
   state.room = null;
+  state.roomStack = [];
+  state.warpArmed = true;
+  state.nestArmed = true;
   state.completed = false;
   state.resetting = false;
   state.runId += 1;
@@ -163,6 +198,10 @@ function goSelect() {
   clearInputs();
   state.scene = 'select';
   state.room = null;
+  state.roomStack = [];
+  state.warpArmed = true;
+  state.nestArmed = true;
+  state.selectAct = actOf(LEVELS[nextPlayableIndex()]);
   state.completed = false;
   state.resetting = false;
   state.runId += 1;
@@ -184,6 +223,9 @@ function startLevel(index, options = {}) {
   state.levelIndex = targetIndex;
   state.collectedCoins = new Set();
   state.nearBlockedExit = false;
+  state.roomStack = [];
+  state.warpArmed = true;
+  state.nestArmed = true;
   state.checkpointRoom = 0;
   state.completed = false;
   state.resetting = false;
@@ -382,10 +424,11 @@ function drawPortraits() {
 
 function showIntroModal() {
   const level = LEVELS[state.levelIndex];
+  const act = getAct(actOf(level));
   const ideas = level.ideas.map((idea) => `<span class="pill">${escapeHtml(idea)}</span>`).join('');
   const html = `<div class="modal modal-intro" role="dialog" aria-modal="true" aria-labelledby="introTitle">
     <div class="modal-head">
-      <span class="modal-label">第一幕 · 觉醒 · 房间 ${level.id}</span>
+      <span class="modal-label">${act.label} · ${act.name} · 房间 ${level.id}</span>
       <span class="modal-count">${state.levelIndex + 1} / ${LEVELS.length} · ${escapeHtml(state.room.label)}</span>
     </div>
     <h2 id="introTitle">${escapeHtml(level.name)}</h2>
@@ -435,6 +478,14 @@ function legendHelpHtml() {
       <div class="help-block">
         <h3>三种开关</h3>
         <p>重量压板是保持型：松开就复位。切换型开关每次触发都会反转，并保持到下一次。一次性开关只会生效一次。魂印只属于灵魂；实体拉杆只属于肉体。</p>
+      </div>
+      <div class="help-block">
+        <h3>多层电梯与镜门</h3>
+        <p>电梯魂印会让多层电梯上升一层，到顶后会回到底层。镜门只运送人形：踏入成对的门环会立刻到达同色另一端，离开门环后才能再次使用；灵魂不能启动镜门。</p>
+      </div>
+      <div class="help-block">
+        <h3>嵌套与顺序符阵</h3>
+        <p>走进嵌套门会进入内厅。内厅里的归门魂印可以直接打开外层闸门；回到外层时，外层的开关与机关状态都会保留。顺序符阵必须按魂印上方金点的数量从少到多依次触发，碰错一次，全部序印都会熄灭并从头开始。</p>
       </div>
     </div>
     <div class="help-keys">
@@ -486,19 +537,25 @@ function openPause() {
 function showCompleteModal() {
   const index = state.levelIndex;
   const level = LEVELS[index];
+  const act = getAct(actOf(level));
   const hasNext = index + 1 < LEVELS.length;
+  const nextLevel = hasNext ? LEVELS[index + 1] : null;
   const allDone = progress.completed.every(Boolean);
   const time = formatTime(state.stats.time);
   const switches = state.stats.switches;
   const coins = Math.min(coinsCollectedCount(), coinGoalForLevel());
   const goal = coinGoalForLevel();
-  const label = hasNext ? '门开了' : '第一幕 · 终';
-  const title = hasNext ? '关卡完成' : (allDone ? '第一幕 · 完' : '这扇门已通过');
-  const lead = hasNext
-    ? `回廊又亮起一盏灯。${escapeHtml(level.name)}，已经通过。`
-    : (allDone
-      ? '六个房间全部点亮。回廊深处，似乎还有别的门在等你们。'
-      : '这个房间已经通过。可以回到关卡选择，重新走一条别的路。');
+  const label = hasNext ? '门开了' : `${act.label} · 终`;
+  const title = hasNext ? '关卡完成' : (allDone ? '回廊尽头' : '这扇门已通过');
+  let lead = `回廊又亮起一盏灯。${escapeHtml(level.name)}，已经通过。`;
+  if (!hasNext) {
+    lead = allDone
+      ? '两幕回廊全部点亮。电梯、镜门与内厅都已归于安静——谢谢游玩。'
+      : '这扇门已经通过。可以回到关卡选择，重新走一条别的路。';
+  } else if (nextLevel && actOf(nextLevel) !== actOf(level)) {
+    const nextAct = getAct(actOf(nextLevel));
+    lead += ` ${nextAct.label} · ${nextAct.name} 的大门随之开启。`;
+  }
   const primary = hasNext
     ? '<button class="btn btn-primary" type="button" data-action="next-level" data-autofocus>下一关 <span aria-hidden="true">→</span></button>'
     : '<button class="btn btn-primary" type="button" data-action="level-select" data-autofocus>回到关卡选择</button>';
@@ -539,7 +596,7 @@ function updateHudTitle() {
 function computeHintText() {
   if (state.modal !== null) return '';
   if (state.completed) return '已抵达终点';
-  if (state.frozenLeft > 0 || isLiftMoving()) return '机关运行中 · 所有操作被锁定';
+  if (state.frozenLeft > 0 || isMachineMoving()) return '机关运行中 · 所有操作被锁定';
   if (state.control === 'soul' && isSoulOutOfRange()) return '距离过远 · 按转形回到肉体';
   if (state.control === 'body' && state.room) {
     const center = bodyCenter();
@@ -555,7 +612,7 @@ function computeHintText() {
     const obj = state.target.obj;
     const label = escapeHtml(obj.label || (state.target.kind === 'lever' ? '实体开关' : '魂印'));
     if (state.control === 'soul') {
-      const verb = obj.mode === 'oneshot' ? '触发' : '切换';
+      const verb = obj.orderGroup ? '点亮' : obj.elevator ? '上移电梯' : obj.mode === 'oneshot' ? '触发' : '切换';
       return `${label}已触及 · 按技能${verb}`;
     }
     return `${label}就在身旁 · 按技能`;
@@ -617,7 +674,7 @@ function syncUI() {
   let banner = '';
   let warn = false;
   if (state.modal === null && !state.completed && !state.resetting) {
-    if (state.frozenLeft > 0 || isLiftMoving()) {
+    if (state.frozenLeft > 0 || isMachineMoving()) {
       banner = '机关运行中 · 全部操作被锁定';
     } else if (form === 'soul' && out) {
       banner = '距离过远 · 只能转形回到肉体';
@@ -893,6 +950,14 @@ function setupNavigation() {
     Sound.click();
     startLevel(Number(card.dataset.level));
   });
+  dom.actTabs.addEventListener('click', (event) => {
+    const tab = event.target.closest('[data-act]');
+    if (!tab) return;
+    Sound.unlock();
+    Sound.click();
+    state.selectAct = Number(tab.dataset.act);
+    renderLevelSelect();
+  });
   dom.overlay.addEventListener('click', (event) => {
     const button = event.target.closest('[data-action]');
     if (!button) return;
@@ -959,6 +1024,10 @@ function debugSnapshot() {
     levelIndex: state.levelIndex,
     roomIndex: state.roomIndex,
     checkpointRoom: state.checkpointRoom,
+    roomStackDepth: state.roomStack.length,
+    warpArmed: state.warpArmed,
+    nestArmed: state.nestArmed,
+    selectAct: state.selectAct,
     control: state.control,
     completed: state.completed,
     resetting: state.resetting,
@@ -971,10 +1040,15 @@ function debugSnapshot() {
     stats: { time: +state.stats.time.toFixed(2), switches: state.stats.switches },
     gates: room ? room.gates.map((g) => ({ id: g.id, open: g.open })) : [],
     lifts: room ? room.lifts.map((l) => ({ id: l.id, y: +l.y.toFixed(3), state: l.state, moving: l.moving })) : [],
+    elevators: room ? room.elevators.map((e) => ({ id: e.id, y: +e.y.toFixed(3), index: e.index, targetIndex: e.targetIndex, moving: e.moving, stops: e.stops })) : [],
     bridges: room ? room.bridges.map((br) => ({ id: br.id, pressed: br.pressed, latch: br.latch, extended: br.extended })) : [],
     levers: room ? room.levers.map((l) => ({ id: l.id, state: l.state })) : [],
-    soulSwitches: room ? room.soulSwitches.map((sw) => ({ id: sw.id, state: sw.state, dead: isSoulSwitchDead(sw) })) : [],
+    soulSwitches: room ? room.soulSwitches.map((sw) => ({ id: sw.id, state: sw.state, dead: isSoulSwitchDead(sw), orderGroup: sw.orderGroup || null, order: sw.order || null })) : [],
     groups: room ? JSON.parse(JSON.stringify(room.groups)) : {},
+    orderGroups: room ? JSON.parse(JSON.stringify(room.orderGroups)) : {},
+    warps: room ? room.warps.map((w) => ({ pair: w.pair, x: w.x, y: w.y })) : [],
+    nestEntrances: room ? room.nestEntrances.map((n) => ({ x: n.x, y: n.y, to: n.to })) : [],
+    nestExits: room ? room.nestExits.map((n) => ({ x: n.x, y: n.y })) : [],
     coins: room ? room.coins.map((c) => ({ uid: c.uid, x: c.x, y: c.y, collected: !!c.collected })) : [],
     coinsCollected: coinsCollectedCount(),
     coinGoal: coinGoalForLevel(),

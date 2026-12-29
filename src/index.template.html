@@ -15,12 +15,12 @@
     <section id="titleScreen" class="title-screen">
       <header class="title-top">
         <div class="mini-brand"><span class="mini-mark"></span><span>SOULBOUND</span></div>
-        <div class="title-top-right"><span>离线像素解谜</span><span class="dot-sep">/</span><span>第一幕</span></div>
+        <div class="title-top-right"><span>离线像素解谜</span><span class="dot-sep">/</span><span>双幕</span></div>
       </header>
 
       <main class="title-main">
         <div class="title-copy">
-          <p class="eyebrow"><span class="eyebrow-mark"></span>第一幕 · 觉醒</p>
+          <p class="eyebrow"><span class="eyebrow-mark"></span>双幕 · 回环</p>
           <h1 class="title-logo" aria-label="双生回廊">
             <span class="logo-line"><span class="logo-human">双生</span><span class="logo-soul">回廊</span></span>
             <span class="logo-sub">SOULBOUND</span>
@@ -32,7 +32,7 @@
             <button id="btnSelect" class="btn btn-ghost" type="button">选择关卡</button>
             <button id="btnHelpTitle" class="btn btn-text" type="button">操作指南</button>
           </div>
-          <p id="titleProgress" class="title-progress">第一幕 · 6 个房间</p>
+          <p id="titleProgress" class="title-progress">两幕 · 回环 · 11 个房间</p>
         </div>
 
         <div class="title-visual" aria-hidden="true">
@@ -56,11 +56,13 @@
       <div class="subpage-head">
         <button id="btnSelectBack" class="btn btn-text" type="button">← 返回</button>
         <div class="subpage-title">
-          <p class="eyebrow">第一幕 · 觉醒</p>
+          <p class="eyebrow">双幕 · 回环</p>
           <h2>选择房间</h2>
         </div>
         <span id="selectProgress" class="subpage-count"></span>
       </div>
+      <div id="actTabs" class="act-tabs" role="tablist" aria-label="选择幕"></div>
+      <div id="actSummary" class="act-summary"></div>
       <div id="levelGrid" class="level-grid"></div>
       <p class="select-foot">完成一个房间，会点亮下一扇门。</p>
     </section>

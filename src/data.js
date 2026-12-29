@@ -22,6 +22,23 @@ const COIN_RADIUS = 0.68;
 const GATE_LOCK = 0.34;
 const EXIT_RADIUS = 0.62;
 const PORTAL_RADIUS = 0.6;
+const WARP_RADIUS = 0.58;
+const NEST_RADIUS = 0.58;
+
+const ACTS = [
+  {
+    id: 1,
+    label: '第一幕',
+    name: '觉醒',
+    blurb: '两扇门，两种形态，一条被分开的回廊。'
+  },
+  {
+    id: 2,
+    label: '第二幕',
+    name: '层间',
+    blurb: '多层天井、嵌套内厅、镜门与三序符阵，把「先做什么」变成谜题。'
+  }
+];
 
 const MAPS = {
   doors: [
@@ -98,6 +115,97 @@ const MAPS = {
     '#......................#',
     '#.H....................#',
     '##############LLL#######'
+  ],
+
+  threeFloors: [
+    '########################',
+    '#......................#',
+    '#...........C........E.#',
+    '##################...###',
+    '#..............###.....#',
+    '#..............#S#.....#',
+    '#.....C........C.......#',
+    '##################...###',
+    '#......................#',
+    '#......................#',
+    '#.H..C.........C.......#',
+    '##################LLL###'
+  ],
+
+  mirror: [
+    '########################',
+    '#......................#',
+    '#......................#',
+    '#.....A.B...C..G....CE.#',
+    '########################',
+    '#...................####',
+    '#...................#S##',
+    '#......................#',
+    '#.HCA............B.C...#',
+    '########################'
+  ],
+
+  nestOuter: [
+    '########################',
+    '#......................#',
+    '#......###.............#',
+    '#......#S#.............#',
+    '#......................#',
+    '#......................#',
+    '#.H.C.......G.C.N...GCE#',
+    '########################'
+  ],
+
+  nestInner: [
+    '########################',
+    '#..........###.......###',
+    '#..........#S#.......#S#',
+    '#......................#',
+    '#......................#',
+    '#......................#',
+    '#.X..C..H......C.G..C..#',
+    '########################'
+  ],
+
+  orderFloors: [
+    '########################',
+    '#......................#',
+    '#.........C.O........GE#',
+    '##################...###',
+    '#..............###.....#',
+    '#....O.........#S#.....#',
+    '#.......C..............#',
+    '##################...###',
+    '#......................#',
+    '#......................#',
+    '#.H.C...O.....C........#',
+    '##################LLL###'
+  ],
+
+  coreOuter: [
+    '########################',
+    '#......................#',
+    '#.......O...C.......CGE#',
+    '##################...###',
+    '#..............###.....#',
+    '#......O.......#S#.....#',
+    '#...W....CN..D.........#',
+    '##################...###',
+    '#......................#',
+    '#..O...................#',
+    '#CH.W..................#',
+    '############......LLL###'
+  ],
+
+  coreInner: [
+    '########################',
+    '#..................###.#',
+    '#..................#S#.#',
+    '#......................#',
+    '#......................#',
+    '#....O....O............#',
+    '#XH....C....C.G..C.....#',
+    '########################'
   ]
 };
 
@@ -315,9 +423,253 @@ const LEVELS = [
       weightRoomDef(),
       liftUpRoomDef('右路 · 向上')
     ]
+  },
+
+  {
+    id: '07',
+    act: 2,
+    name: '三层之间',
+    coinGoal: 4,
+    blurb: '上、中、下三层被一部电梯串在一起。站上去，再让灵魂按动电梯魂印。',
+    ideas: [
+      '多层天井：三层地面只能靠电梯往返',
+      '电梯魂印：每触发一次，电梯向上移动一层；到顶后回到最底层'
+    ],
+    tip: '先站上电梯，再切到灵魂触发墙里的电梯魂印。每到一层，记得下来收金币。',
+    rooms: [
+      {
+        label: '三层天井',
+        map: MAPS.threeFloors,
+        start: { x: 2, y: 10 },
+        exits: [{ x: 21, y: 2 }],
+        elevators: [
+          { id: 'elev', x: 18, w: 3, stops: [3, 7, 11], index: 2 }
+        ],
+        soulSwitches: [
+          { id: 'elev-rune', x: 16, y: 5, mode: 'toggle', state: false, elevator: 'elev', step: -1, wrap: true, label: '电梯魂印' }
+        ],
+        coins: [
+          { x: 5, y: 10 },
+          { x: 15, y: 10 },
+          { x: 6, y: 6 },
+          { x: 15, y: 6 },
+          { x: 12, y: 2 }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: '08',
+    act: 2,
+    name: '镜门',
+    coinGoal: 3,
+    blurb: '两层回廊由两对镜门相连。传送门只听身体的声音，闸门的魂印却藏在下层墙角。',
+    ideas: [
+      '实体传送门：人形踏入成对的门环，立刻抵达同色的另一端',
+      '灵魂不能使用传送门；传送后要先离开门环，才能再次触发'
+    ],
+    tip: '从下层镜门到上层，再找另一对镜门去下层右边。让灵魂打开上层闸门后，回上层走到出口。',
+    rooms: [
+      {
+        label: '双镜回廊',
+        map: MAPS.mirror,
+        start: { x: 2, y: 8 },
+        exits: [{ x: 21, y: 3 }],
+        warps: [
+          { pair: 'A', x: 4, y: 8 },
+          { pair: 'A', x: 6, y: 3 },
+          { pair: 'B', x: 8, y: 3 },
+          { pair: 'B', x: 17, y: 8 }
+        ],
+        gates: [
+          { id: 'gate-top', x: 15, y: 3, open: false, kind: 'soul' }
+        ],
+        soulSwitches: [
+          { id: 'rune-gate', x: 21, y: 6, mode: 'toggle', state: false, gate: 'gate-top', label: '上层闸魂印' }
+        ],
+        coins: [
+          { x: 3, y: 8 },
+          { x: 19, y: 8 },
+          { x: 12, y: 3 },
+          { x: 20, y: 3 }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: '09',
+    act: 2,
+    name: '门中门',
+    coinGoal: 4,
+    blurb: '外层回廊的出口被闸门封着；而外层里面，还藏着一间只有实体能走进去的内厅。',
+    ideas: [
+      '嵌套门：人形走进门框会进入内厅；回到外层时，外层的机关状态全部保留',
+      '内厅的归门魂印会直接打开外层的出口闸门'
+    ],
+    tip: '先打开外层入口闸。进入内厅后，让身体越过内厅的门，再用灵魂靠近最里面的归门魂印。',
+    rooms: [
+      {
+        label: '外层回廊',
+        map: MAPS.nestOuter,
+        start: { x: 2, y: 6 },
+        exits: [{ x: 22, y: 6 }],
+        gates: [
+          { id: 'gate-entry', x: 12, y: 6, open: false, kind: 'soul' },
+          { id: 'gate-exit', x: 20, y: 6, open: false, kind: 'soul' }
+        ],
+        soulSwitches: [
+          { id: 'rune-entry', x: 8, y: 3, mode: 'toggle', state: false, gate: 'gate-entry', label: '入口魂印' }
+        ],
+        nestEntrances: [
+          { x: 16, y: 6, to: 1, label: '嵌套内厅' }
+        ],
+        coins: [
+          { x: 4, y: 6 },
+          { x: 14, y: 6 },
+          { x: 21, y: 6 }
+        ]
+      },
+      {
+        label: '嵌套内厅',
+        nested: true,
+        map: MAPS.nestInner,
+        start: { x: 8, y: 6 },
+        nestExits: [{ x: 2, y: 6 }],
+        gates: [
+          { id: 'gate-inner', x: 17, y: 6, open: false, kind: 'soul' }
+        ],
+        soulSwitches: [
+          { id: 'rune-inner', x: 12, y: 2, mode: 'toggle', state: false, gate: 'gate-inner', label: '内厅魂印' },
+          { id: 'core', x: 22, y: 2, mode: 'oneshot', state: false, parentGate: 'gate-exit', label: '归门魂印' }
+        ],
+        coins: [
+          { x: 5, y: 6 },
+          { x: 15, y: 6 },
+          { x: 20, y: 6 }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: '10',
+    act: 2,
+    name: '三序之间',
+    coinGoal: 3,
+    blurb: '三层天井里藏着三枚顺序魂印。必须按 Ⅰ → Ⅱ → Ⅲ 依次点亮；碰错一枚，全部符印都会熄灭。',
+    ideas: [
+      '顺序符阵：按 Ⅰ → Ⅱ → Ⅲ 依次触发顺序魂印',
+      '顺序错误会让全部序印熄灭，重新从 Ⅰ 开始；出口的符阵门只认完整顺序'
+    ],
+    tip: '看准魂印上面的金点：Ⅰ 在中层，Ⅱ 在底层，Ⅲ 在顶层。电梯每触发一次上行一层，到顶后回到最底层；点亮三枚后，顶层符阵门才会打开。',
+    rooms: [
+      {
+        label: '三序天井',
+        map: MAPS.orderFloors,
+        start: { x: 2, y: 10 },
+        exits: [{ x: 22, y: 2 }],
+        elevators: [
+          { id: 'elev', x: 18, w: 3, stops: [3, 7, 11], index: 2 }
+        ],
+        gates: [
+          { id: 'gate-seq', x: 21, y: 2, open: false, kind: 'soul' }
+        ],
+        soulSwitches: [
+          { id: 'elev-rune', x: 16, y: 5, mode: 'toggle', state: false, elevator: 'elev', step: -1, wrap: true, label: '电梯魂印' },
+          { id: 'seq-I', x: 5, y: 5, mode: 'toggle', state: false, orderGroup: 'seq', order: 1, label: 'Ⅰ序魂印' },
+          { id: 'seq-II', x: 8, y: 10, mode: 'toggle', state: false, orderGroup: 'seq', order: 2, label: 'Ⅱ序魂印' },
+          { id: 'seq-III', x: 12, y: 2, mode: 'toggle', state: false, orderGroup: 'seq', order: 3, label: 'Ⅲ序魂印' }
+        ],
+        orderGroups: {
+          seq: { gate: 'gate-seq', nodes: ['seq-I', 'seq-II', 'seq-III'] }
+        },
+        coins: [
+          { x: 4, y: 10 },
+          { x: 14, y: 10 },
+          { x: 8, y: 6 },
+          { x: 10, y: 2 }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: '11',
+    act: 2,
+    name: '回环核心',
+    coinGoal: 5,
+    blurb: '镜门绕过了断掉的下层，电梯通往顶层；而核心内室里的二序符阵藏着打开外层闸门的最后一步。',
+    ideas: [
+      '外层三序符阵 + 内厅二序符阵，两层都必须按正确顺序解开',
+      '镜门、三层电梯、嵌套门和归门魂印全部派上用场'
+    ],
+    tip: '顺序是：底层的 Ⅰ → 镜门到中层 → 中层的 Ⅱ → 进入内厅解二序 → 用核心魂印打开外层闸门 → 坐电梯上顶层 → 顶层的 Ⅲ → 出口。',
+    rooms: [
+      {
+        label: '核心外层',
+        map: MAPS.coreOuter,
+        start: { x: 2, y: 10 },
+        exits: [{ x: 22, y: 2 }],
+        elevators: [
+          { id: 'elev', x: 18, w: 3, stops: [3, 7, 11], index: 2 }
+        ],
+        warps: [
+          { pair: 'A', x: 4, y: 10 },
+          { pair: 'A', x: 4, y: 6 }
+        ],
+        nestEntrances: [
+          { x: 10, y: 6, to: 1, label: '核心内室' }
+        ],
+        gates: [
+          { id: 'gate-mid', x: 13, y: 6, open: false, kind: 'body' },
+          { id: 'gate-seq', x: 21, y: 2, open: false, kind: 'soul' }
+        ],
+        soulSwitches: [
+          { id: 'elev-rune', x: 16, y: 5, mode: 'toggle', state: false, elevator: 'elev', step: -1, wrap: true, label: '电梯魂印' },
+          { id: 'seq-I', x: 3, y: 9, mode: 'toggle', state: false, orderGroup: 'seq', order: 1, label: 'Ⅰ序魂印' },
+          { id: 'seq-II', x: 7, y: 5, mode: 'toggle', state: false, orderGroup: 'seq', order: 2, label: 'Ⅱ序魂印' },
+          { id: 'seq-III', x: 8, y: 2, mode: 'toggle', state: false, orderGroup: 'seq', order: 3, label: 'Ⅲ序魂印' }
+        ],
+        orderGroups: {
+          seq: { gate: 'gate-seq', nodes: ['seq-I', 'seq-II', 'seq-III'] }
+        },
+        coins: [
+          { x: 1, y: 10 },
+          { x: 9, y: 6 },
+          { x: 12, y: 2 },
+          { x: 20, y: 2 }
+        ]
+      },
+      {
+        label: '核心内室',
+        nested: true,
+        map: MAPS.coreInner,
+        start: { x: 2, y: 6 },
+        nestExits: [{ x: 1, y: 6 }],
+        gates: [
+          { id: 'gate-core', x: 14, y: 6, open: false, kind: 'soul' }
+        ],
+        soulSwitches: [
+          { id: 'inner-I', x: 5, y: 5, mode: 'toggle', state: false, orderGroup: 'inner-seq', order: 1, label: '内厅·Ⅰ序魂印' },
+          { id: 'inner-II', x: 10, y: 5, mode: 'toggle', state: false, orderGroup: 'inner-seq', order: 2, label: '内厅·Ⅱ序魂印' },
+          { id: 'core', x: 20, y: 2, mode: 'oneshot', state: false, parentGate: 'gate-mid', label: '核心魂印' }
+        ],
+        orderGroups: {
+          'inner-seq': { gate: 'gate-core', nodes: ['inner-I', 'inner-II'] }
+        },
+        coins: [
+          { x: 7, y: 6 },
+          { x: 12, y: 6 },
+          { x: 17, y: 6 }
+        ]
+      }
+    ]
   }
 ];
 
 LEVELS[5].rooms[1].label = '左路 · 桥与锁';
 LEVELS[5].rooms[1].exits = [{ x: 20, y: 8 }];
 LEVELS[5].rooms[2].exits = [{ x: 20, y: 3 }];
+for (let actOneIndex = 0; actOneIndex < 6; actOneIndex += 1) LEVELS[actOneIndex].act = 1;

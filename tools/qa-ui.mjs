@@ -144,7 +144,50 @@ try {
   assert.ok(btnText.includes('继续旅程'), `title CTA shows continue: ${btnText}`);
   await clickSel('#btnSelect');
   assert.equal(await page.evaluate(`document.querySelectorAll('.level-card:not(:disabled)').length`), 2);
+
+  // The act tabs let a locked second act be previewed, but not entered.
+  assert.equal(await page.evaluate(`document.querySelectorAll('.act-tab').length`), 2);
+  assert.equal(await page.evaluate(`document.querySelector('.act-tab[data-act="2"]').classList.contains('is-locked')`), true);
+  await clickSel('.act-tab[data-act="2"]');
+  assert.equal(await page.evaluate(`document.querySelectorAll('.level-card').length`), 5);
+  assert.equal(await page.evaluate(`document.querySelectorAll('.level-card:not(:disabled)').length`), 0);
+  assert.ok(await page.evaluate(`document.querySelector('#actSummary').textContent.includes('完成上一幕')`));
+
+  // Migration: a pre-Act-II save that cleared all six rooms unlocks room 07.
+  await page.evaluate(`localStorage.setItem('soulbound.save.v1', JSON.stringify({
+    unlocked: 5,
+    completed: [true, true, true, true, true, true],
+    muted: false
+  }))`);
+  await page.reload();
+  await sleep(500);
+  s = await snap();
+  assert.equal(s.scene, 'title');
+  assert.equal(s.progress.unlocked, 6, 'old completed Act I save unlocks the first Act II room');
+  assert.equal(s.progress.completed.length, 11);
+  assert.equal(s.progress.completed.filter(Boolean).length, 6);
+  const act2Btn = await page.evaluate(`document.querySelector('#btnPlayText').textContent`);
+  assert.equal(act2Btn, '继续旅程 · 房间 07');
+  await clickSel('#btnSelect');
+  assert.equal((await snap()).selectAct, 2);
+  assert.equal(await page.evaluate(`document.querySelector('.act-tab[data-act="2"]').classList.contains('is-active')`), true);
+  assert.equal(await page.evaluate(`document.querySelectorAll('.level-card').length`), 5);
+  assert.equal(await page.evaluate(`document.querySelectorAll('.level-card:not(:disabled)').length`), 1);
+  await page.screenshot(join(root, 'shots', '10-select-act2.png'));
+  await clickSel('.level-card[data-level="6"]');
+  s = await snap();
+  assert.equal(s.levelIndex, 6);
+  assert.equal(s.modal, 'intro');
+  const act2IntroLabel = await page.evaluate(`document.querySelector('.modal-label').textContent`);
+  assert.equal(act2IntroLabel, '第二幕 · 层间 · 房间 07');
+  await page.screenshot(join(root, 'shots', '11-intro-l7.png'));
+  await clickSel('[data-action="intro-start"]');
+  s = await snap();
+  assert.equal(s.scene, 'game');
+  assert.equal(s.modal, null);
+  assert.ok((await page.evaluate(`document.querySelector('#hudTitle').textContent`)).includes('三层之间'));
   console.log('UI flow OK; button text after reload:', btnText);
+  console.log('Act II migration OK; button text after old save reload:', act2Btn);
   console.log('exceptions:', page.exceptions);
   assert.equal(page.exceptions.length, 0);
 } catch (error) {

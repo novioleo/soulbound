@@ -204,6 +204,10 @@ const state = {
   trailTimer: 0,
   collectedCoins: new Set(),
   nearBlockedExit: false,
+  roomStack: [],
+  warpArmed: true,
+  nestArmed: true,
+  selectAct: 1,
   camera: { active: false, ratio: 1, displayW: 0, clipW: 0 },
   clock: 0,
   runId: 0,
@@ -241,6 +245,11 @@ function buildRoom(def) {
   room.exits = room.exits || [];
   room.portals = room.portals || [];
   room.groups = room.groups || {};
+  room.elevators = room.elevators || [];
+  room.warps = room.warps || [];
+  room.nestEntrances = room.nestEntrances || [];
+  room.nestExits = room.nestExits || [];
+  room.orderGroups = room.orderGroups || {};
 
   for (const gate of room.gates) gate.anim = gate.open ? 1 : 0;
   for (const lift of room.lifts) {
@@ -259,6 +268,25 @@ function buildRoom(def) {
     bridge.vis = 0;
     bridge.pressed = false;
   }
+  for (const elevator of room.elevators) {
+    if (!Array.isArray(elevator.stops) || elevator.stops.length < 2) {
+      throw new Error('电梯需要至少两个停靠层');
+    }
+    elevator.index = clamp(Number(elevator.index) || 0, 0, elevator.stops.length - 1);
+    elevator.y = elevator.stops[elevator.index];
+    elevator.fromY = elevator.y;
+    elevator.toY = elevator.y;
+    elevator.moving = false;
+    elevator.elapsed = 0;
+    elevator.duration = 0;
+    elevator.targetIndex = elevator.index;
+    elevator.rider = false;
+    elevator.sparkAcc = 0;
+  }
+  for (const group of Object.values(room.orderGroups)) {
+    group.progress = 0;
+    group.done = false;
+  }
   return room;
 }
 
@@ -274,6 +302,7 @@ function getLever(id) { return findIn(state.room.levers, id); }
 function getSoulSwitch(id) { return findIn(state.room.soulSwitches, id); }
 function getBridge(id) { return findIn(state.room.bridges, id); }
 function getPlate(id) { return findIn(state.room.plates, id); }
+function getElevator(id) { return findIn(state.room.elevators, id); }
 
 function bodyCenterAt(x, y) {
   return { x, y: y - BH * 0.5 };
@@ -327,6 +356,10 @@ function collidingSolidsAt(x, y) {
   }
   for (const lift of room.lifts) {
     const hit = { x0: lift.x, y0: lift.y, x1: lift.x + lift.w, y1: lift.y + 1 };
+    if (rectsOverlap(rect, hit)) hits.push(hit);
+  }
+  for (const elevator of room.elevators) {
+    const hit = { x0: elevator.x, y0: elevator.y, x1: elevator.x + elevator.w, y1: elevator.y + 1 };
     if (rectsOverlap(rect, hit)) hits.push(hit);
   }
   return hits;
@@ -393,6 +426,14 @@ function isLiftMoving() {
   return !!state.room && state.room.lifts.some((lift) => lift.moving);
 }
 
+function isElevatorMoving() {
+  return !!state.room && state.room.elevators.some((elevator) => elevator.moving);
+}
+
+function isMachineMoving() {
+  return isLiftMoving() || isElevatorMoving();
+}
+
 function isInputLockedNow() {
   return state.scene !== 'game'
     || !state.room
@@ -400,7 +441,7 @@ function isInputLockedNow() {
     || state.completed
     || state.resetting
     || state.frozenLeft > 0
-    || isLiftMoving()
+    || isMachineMoving()
     || state.body == null;
 }
 
@@ -422,6 +463,22 @@ function switchTargetPoint(kind, obj) {
     const lift = getLift(obj.lift);
     if (lift) return getLiftOffset(lift);
   }
+  if (obj.elevator) {
+    const elevator = getElevator(obj.elevator);
+    if (elevator) return { x: elevator.x + elevator.w / 2, y: elevator.y + 0.5 };
+  }
+  if (obj.orderGroup) {
+    const group = state.room.orderGroups[obj.orderGroup];
+    if (group) {
+      const gate = getGate(group.gate);
+      if (gate) return { x: gate.x + 0.5, y: gate.y + 0.5 };
+    }
+  }
+  if (obj.parentGate) {
+    const parent = state.roomStack[state.roomStack.length - 1]?.room;
+    const gate = parent?.gates?.find((item) => item.id === obj.parentGate);
+    if (gate) return { x: gate.x + 0.5, y: gate.y + 0.5 };
+  }
   if (obj.bridge) {
     const bridge = getBridge(obj.bridge);
     if (bridge) return { x: bridge.x + bridge.w / 2, y: bridge.y + 0.5 };
@@ -430,6 +487,11 @@ function switchTargetPoint(kind, obj) {
 }
 
 function isSoulSwitchDead(sw) {
+  if (sw.orderGroup) {
+    const group = state.room.orderGroups[sw.orderGroup];
+    if (!group) return true;
+    return group.done || sw.state;
+  }
   if (sw.mode === 'oneshot' && sw.state) return true;
   if (sw.group) {
     const group = state.room.groups[sw.group];
@@ -565,6 +627,8 @@ function loadRoom(index) {
   state.target = null;
   state.trailTimer = 0;
   state.nearBlockedExit = false;
+  state.warpArmed = true;
+  state.nestArmed = true;
   state.particles = [];
   state.frozenHintUntil = 0;
   state.runId += 1;
@@ -652,6 +716,29 @@ function beginLift(lift, targetUp) {
   return true;
 }
 
+function beginElevator(elevator, targetIndex) {
+  if (!elevator || elevator.moving) return false;
+  const count = elevator.stops.length;
+  if (targetIndex < 0 || targetIndex >= count) return false;
+  if (targetIndex === elevator.index) return false;
+  const toY = elevator.stops[targetIndex];
+  const body = state.body;
+  const overlapsX = body.x + BW / 2 > elevator.x + 0.02 && body.x - BW / 2 < elevator.x + elevator.w - 0.02;
+  const rider = overlapsX && Math.abs(body.y - elevator.y) < 0.16;
+  const energy = Math.abs(toY - elevator.y);
+  elevator.moving = true;
+  elevator.fromY = elevator.y;
+  elevator.toY = toY;
+  elevator.elapsed = 0;
+  elevator.duration = 0.7 + energy * 0.12;
+  elevator.targetIndex = targetIndex;
+  elevator.rider = rider;
+  elevator.sparkAcc = 0;
+  releaseMovementInputs();
+  Sound.lift(elevator.duration, toY < elevator.fromY);
+  return true;
+}
+
 function activateLever(lever) {
   if (!lever) return false;
   if (lever.mode === 'oneshot') {
@@ -671,8 +758,43 @@ function activateLever(lever) {
   return true;
 }
 
+function activateOrderSwitch(sw) {
+  const group = state.room.orderGroups[sw.orderGroup];
+  if (!group || group.done || sw.state) return false;
+  if (sw.order === group.progress + 1) {
+    sw.state = true;
+    group.progress = sw.order;
+    spawnBurst(sw.x + 0.5, sw.y + 0.5, '#d1fff8', 14, 1.15, { gravity: -0.3 });
+    Sound.rune(true);
+    if (group.progress >= group.nodes.length) {
+      group.done = true;
+      const gate = getGate(group.gate);
+      if (gate) {
+        gate.open = true;
+        startGateFreeze(GATE_LOCK);
+        Sound.gate();
+      }
+      showToast('符阵齐鸣 · 门开了');
+    } else {
+      showToast(`符阵已亮 ${group.progress} / ${group.nodes.length}`);
+    }
+    return true;
+  }
+
+  for (const nodeId of group.nodes) {
+    const node = getSoulSwitch(nodeId);
+    if (node) node.state = false;
+  }
+  group.progress = 0;
+  Sound.deny();
+  spawnBurst(sw.x + 0.5, sw.y + 0.5, '#c3a5ff', 12, 1.1, { gravity: -0.1 });
+  showToast('顺序错乱 · 符阵熄灭');
+  return true;
+}
+
 function activateSoulSwitch(sw) {
   if (!sw || isSoulSwitchDead(sw)) return false;
+  if (sw.orderGroup) return activateOrderSwitch(sw);
   if (sw.mode === 'oneshot') {
     sw.state = true;
     if (sw.group) {
@@ -699,6 +821,24 @@ function activateSoulSwitch(sw) {
   if (sw.lift) {
     const lift = getLift(sw.lift);
     if (lift) beginLift(lift, sw.state);
+  }
+  if (sw.elevator) {
+    const elevator = getElevator(sw.elevator);
+    if (elevator) {
+      const count = elevator.stops.length;
+      let nextIndex = elevator.index + (Number(sw.step) || -1);
+      if (sw.wrap) nextIndex = ((nextIndex % count) + count) % count;
+      if (nextIndex >= 0 && nextIndex < count) beginElevator(elevator, nextIndex);
+    }
+  }
+  if (sw.parentGate && state.roomStack.length) {
+    const parent = state.roomStack[state.roomStack.length - 1].room;
+    const gate = parent && parent.gates ? parent.gates.find((item) => item.id === sw.parentGate) : null;
+    if (gate) {
+      gate.open = sw.mode === 'oneshot' ? true : sw.state;
+      startGateFreeze(GATE_LOCK);
+      Sound.gate();
+    }
   }
 
   refreshBridges();
@@ -879,6 +1019,47 @@ function updateLift(lift, dt) {
   }
 }
 
+function updateElevator(elevator, dt) {
+  elevator.elapsed += dt;
+  const progress = clamp(elevator.elapsed / elevator.duration, 0, 1);
+  elevator.y = lerp(elevator.fromY, elevator.toY, easeInOut(progress));
+  if (elevator.rider) {
+    const body = state.body;
+    body.y = elevator.y;
+    body.vy = 0;
+    body.onGround = true;
+  }
+  elevator.sparkAcc += dt;
+  if (elevator.sparkAcc > 0.07) {
+    elevator.sparkAcc = 0;
+    const goingUp = elevator.toY < elevator.fromY;
+    for (const side of [elevator.x, elevator.x + elevator.w]) {
+      spawnParticle(side + (Math.random() - 0.5) * 0.25, elevator.y + 0.15 + Math.random() * 0.7, {
+        vx: (Math.random() - 0.5) * 0.55,
+        vy: goingUp ? 0.3 + Math.random() * 0.6 : -0.3 - Math.random() * 0.6,
+        life: 0.3 + Math.random() * 0.25,
+        size: Math.random() > 0.5 ? 2 : 1,
+        color: Math.random() > 0.35 ? '#a8b9dc' : '#7cf4e9',
+        gravity: 0.15,
+        alpha: 0.95
+      });
+    }
+  }
+  if (progress >= 1) {
+    elevator.y = elevator.toY;
+    elevator.index = elevator.targetIndex;
+    elevator.moving = false;
+    elevator.elapsed = 0;
+    if (elevator.rider) {
+      state.body.y = elevator.y;
+      state.body.vy = 0;
+      state.body.onGround = true;
+    }
+    Sound.liftStop();
+    spawnBurst(elevator.x + elevator.w / 2, elevator.y + 0.45, '#7cf4e9', 10, 0.85, { gravity: 0.2 });
+  }
+}
+
 function updateGateVisuals(dt) {
   const room = state.room;
   if (!room) return;
@@ -928,11 +1109,130 @@ function checkRoomExit() {
   return false;
 }
 
+function warpAtBody() {
+  if (!state.room || !state.room.warps.length) return null;
+  const center = bodyCenter();
+  for (const warp of state.room.warps) {
+    if (distance(center.x, center.y, warp.x + 0.5, warp.y + 0.5) <= WARP_RADIUS) return warp;
+  }
+  return null;
+}
+
+function nestEntranceAtBody() {
+  if (!state.room || !state.room.nestEntrances.length) return null;
+  const center = bodyCenter();
+  for (const entrance of state.room.nestEntrances) {
+    if (distance(center.x, center.y, entrance.x + 0.5, entrance.y + 0.5) <= NEST_RADIUS) return entrance;
+  }
+  return null;
+}
+
+function nestExitAtBody() {
+  if (!state.room || !state.room.nestExits.length) return null;
+  const center = bodyCenter();
+  for (const exit of state.room.nestExits) {
+    if (distance(center.x, center.y, exit.x + 0.5, exit.y + 0.5) <= NEST_RADIUS) return exit;
+  }
+  return null;
+}
+
+function triggerWarp(warp) {
+  const partner = state.room.warps.find((item) => item !== warp && item.pair === warp.pair);
+  if (!partner) return false;
+  const from = bodyCenter();
+  const target = { x: partner.x + 0.5, y: partner.y + 0.5 };
+  state.body.x = target.x;
+  state.body.y = partner.y + 1;
+  state.body.vy = 0;
+  state.body.onGround = true;
+  state.body.moving = false;
+  state.body.walkClock = 0;
+  state.warpArmed = false;
+  state.nearBlockedExit = false;
+  state.frozenLeft = Math.max(state.frozenLeft, 0.24);
+  releaseMovementInputs();
+  Sound.portal();
+  spawnBurst(from.x, from.y, '#c6b6ff', 14, 1.25, { gravity: -0.22 });
+  spawnBurst(target.x, target.y, '#a6fff7', 14, 1.25, { gravity: -0.22 });
+  return true;
+}
+
+function enterNest(entrance) {
+  if (!entrance || state.resetting || state.completed) return false;
+  state.roomStack.push({
+    roomIndex: state.roomIndex,
+    room: state.room,
+    body: { ...state.body },
+    soul: state.soul ? { ...state.soul } : null,
+    control: state.control,
+    stats: { ...state.stats },
+    checkpointRoom: state.checkpointRoom,
+    warpArmed: state.warpArmed,
+    nestArmed: state.nestArmed,
+    nearBlockedExit: state.nearBlockedExit,
+    trailTimer: state.trailTimer,
+    dust: state.dust
+  });
+  state.checkpointRoom = entrance.to;
+  loadRoom(entrance.to);
+  Sound.portal();
+  spawnBurst(state.body.x, state.body.y - BH * 0.5, '#d1bcff', 18, 1.35, { gravity: -0.2 });
+  showToast(`进入嵌套 · ${entrance.label || '内厅'}`);
+  return true;
+}
+
+function exitNest() {
+  if (!state.roomStack.length || state.resetting || state.completed) return false;
+  const innerStats = { ...state.stats };
+  const snapshot = state.roomStack.pop();
+  state.room = snapshot.room;
+  state.roomIndex = snapshot.roomIndex;
+  state.control = snapshot.control || 'body';
+  state.body = snapshot.body;
+  state.soul = snapshot.soul;
+  state.checkpointRoom = snapshot.checkpointRoom;
+  state.stats = {
+    time: snapshot.stats.time + innerStats.time,
+    switches: snapshot.stats.switches + innerStats.switches
+  };
+  state.warpArmed = snapshot.warpArmed;
+  state.nestArmed = false;
+  state.nearBlockedExit = false;
+  state.frozenLeft = 0;
+  state.completed = false;
+  state.resetting = false;
+  state.target = null;
+  state.trailTimer = snapshot.trailTimer || 0;
+  state.dust = snapshot.dust || state.dust;
+  state.particles = [];
+  state.runId += 1;
+  clearInputs();
+  resizeGameCanvas();
+  fitStage();
+  Sound.portal();
+  spawnBurst(state.body.x, state.body.y - BH * 0.5, '#d1bcff', 16, 1.2, { gravity: -0.2 });
+  showToast('回到外层');
+  return true;
+}
+
+function updateSpatialTransitions() {
+  if (state.control !== 'body' || state.completed || state.resetting) return false;
+  const overWarp = warpAtBody();
+  const overNest = nestEntranceAtBody();
+  if (!state.warpArmed && !overWarp) state.warpArmed = true;
+  if (!state.nestArmed && !overNest) state.nestArmed = true;
+  if (state.warpArmed && overWarp) return triggerWarp(overWarp);
+  if (state.nestArmed && overNest) return enterNest(overNest);
+  if (nestExitAtBody()) return exitNest();
+  return false;
+}
+
 function enterPortal(portal) {
   if (state.resetting || state.completed) return;
   Sound.portal();
   spawnBurst(portal.x + 0.5, portal.y + 0.5, '#c2a7ff', 20, 1.7, { gravity: -0.2 });
   state.checkpointRoom = portal.to;
+  state.roomStack = [];
   loadRoom(portal.to);
   showToast(`进入 ${portal.label}`);
 }
@@ -950,9 +1250,12 @@ function updateGame(dt) {
     return;
   }
 
-  if (isLiftMoving()) {
+  if (isMachineMoving()) {
     for (const lift of room.lifts) {
       if (lift.moving) updateLift(lift, dt);
+    }
+    for (const elevator of room.elevators) {
+      if (elevator.moving) updateElevator(elevator, dt);
     }
     collectCoins();
     updateParticles(dt);
@@ -968,6 +1271,10 @@ function updateGame(dt) {
     updateParticles(dt);
     return;
   }
+  if (updateSpatialTransitions()) {
+    updateParticles(dt);
+    return;
+  }
   checkRoomExit();
   updateParticles(dt);
 }
@@ -976,7 +1283,7 @@ function updateVisualsOnly(dt) {
   if (!state.room) return;
   updateGateVisuals(dt);
   updateParticles(dt);
-  if (state.control === 'soul' && state.soul && state.frozenLeft === 0 && !isLiftMoving() && !isSoulOutOfRange()) {
+  if (state.control === 'soul' && state.soul && state.frozenLeft === 0 && !isMachineMoving() && !isSoulOutOfRange()) {
     state.trailTimer -= dt;
     if (state.trailTimer <= 0) {
       state.trailTimer = 0.07;

@@ -42,6 +42,19 @@ try {
   console.log('mobile home:', await page.evaluate(`({ w: innerWidth, h: innerHeight, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight })`));
   await page.screenshot(join(root, 'shots', 'mobile-01-title.png'));
 
+  // The act tabs must fit a portrait phone, even before Act II is unlocked.
+  await tap('#btnSelect');
+  assert.equal((await snap()).scene, 'select');
+  assert.equal(await page.evaluate(`document.querySelectorAll('.act-tab').length`), 2);
+  assert.ok(await page.evaluate(`document.documentElement.scrollWidth <= innerWidth + 1`), 'no horizontal overflow on mobile select');
+  await page.screenshot(join(root, 'shots', 'mobile-select-act1.png'));
+  await tap('.act-tab[data-act="2"]');
+  assert.equal(await page.evaluate(`document.querySelectorAll('.level-card').length`), 5);
+  assert.equal(await page.evaluate(`document.querySelectorAll('.level-card:not(:disabled)').length`), 0);
+  await page.screenshot(join(root, 'shots', 'mobile-select-act2-locked.png'));
+  await tap('#btnSelectBack');
+  assert.equal((await snap()).scene, 'title');
+
   await tap('#btnPlay');
   let s = await snap();
   assert.equal(s.modal, 'intro', 'tap opens intro');
@@ -75,6 +88,23 @@ try {
   const overflow = await page.evaluate(`({ docW: document.documentElement.scrollWidth, vw: innerWidth, dockBottom: document.querySelector('#controlDock').getBoundingClientRect().bottom })`);
   assert.ok(overflow.docW <= overflow.vw + 1, 'no horizontal overflow');
   assert.ok(overflow.dockBottom <= 844, 'controls visible within viewport');
+
+  // Act II's taller 24 × 12 rooms also fit the portrait camera layout.
+  await page.evaluate(`window.__soulbound.startLevel(6, {skipIntro:true})`);
+  await sleep(350);
+  s = await snap();
+  assert.equal(s.levelIndex, 6);
+  assert.equal(s.roomIndex, 0);
+  const act2Layout = await page.evaluate(`(() => { const q=s=>{const e=document.querySelector(s);const r=e.getBoundingClientRect();return {top:Math.round(r.top),bottom:Math.round(r.bottom),left:Math.round(r.left),right:Math.round(r.right),w:Math.round(r.width),h:Math.round(r.height)}}; return {vw:innerWidth,vh:innerHeight,docW:document.documentElement.scrollWidth,docH:document.documentElement.scrollHeight,stage:q('#stageWrap'),dock:q('#controlDock'),camera:document.querySelector('#gameScreen').classList.contains('camera-mode')}; })()`);
+  console.log('act II mobile layout:', act2Layout);
+  assert.equal(act2Layout.camera, true, 'tall Act II room uses the follow camera');
+  assert.ok(act2Layout.docW <= 390 + 1, 'Act II mobile has no horizontal overflow');
+  assert.ok(act2Layout.stage.h > 150, 'Act II mobile stage is tall enough to read');
+  await page.screenshot(join(root, 'shots', 'mobile-act2-elevator.png'));
+  const act2Before = s.body.x;
+  await touchHold('.pad-right', 320);
+  s = await snap();
+  assert.ok(s.body.x > act2Before + 0.2, 'touch controls work in Act II');
 
   // Landscape phone layout.
   await page.setViewport(844, 390, { mobile: true, deviceScaleFactor: 1 });

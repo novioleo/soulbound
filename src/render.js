@@ -635,21 +635,28 @@ function drawLevers(ctx, room, clock) {
 function drawSoulSwitches(ctx, room, clock) {
   const target = state.target && state.target.kind === 'soul' ? state.target.obj : null;
   for (const sw of room.soulSwitches) {
-    const dead = isSoulSwitchDead(sw);
+    const unavailable = isSoulSwitchDead(sw);
+    const lit = !!sw.orderGroup && !!sw.state;
+    const dead = unavailable && !lit;
     const cx = (sw.x + 0.5) * T;
     const cy = (sw.y + 0.5) * T + Math.sin(clock * 2.3 + sw.x * 0.9) * 1.3;
     if (!dead) {
       const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, 24);
-      glow.addColorStop(0, sw.state ? 'rgba(147, 255, 246, 0.32)' : 'rgba(99, 241, 228, 0.22)');
-      glow.addColorStop(1, 'rgba(99, 241, 228, 0)');
+      if (lit) {
+        glow.addColorStop(0, 'rgba(255, 222, 138, 0.38)');
+        glow.addColorStop(1, 'rgba(255, 210, 111, 0)');
+      } else {
+        glow.addColorStop(0, sw.state ? 'rgba(147, 255, 246, 0.32)' : 'rgba(99, 241, 228, 0.22)');
+        glow.addColorStop(1, 'rgba(99, 241, 228, 0)');
+      }
       ctx.fillStyle = glow;
       ctx.fillRect(cx - 25, cy - 25, 50, 50);
     }
     if (target === sw) drawFocusRing(ctx, cx, cy, 16, '#8dfff4', clock);
-    drawPixelDiamond(ctx, cx, cy, 10, dead ? '#29253d' : '#15586b');
-    drawPixelDiamond(ctx, cx, cy, 7, dead ? '#1c1930' : '#63f1e4');
-    drawPixelDiamond(ctx, cx, cy, 3.5, dead ? '#2b263f' : sw.state ? '#e8fffd' : '#b5fffa');
-    ctx.strokeStyle = dead ? '#443c61' : '#b9fffa';
+    drawPixelDiamond(ctx, cx, cy, 10, dead ? '#29253d' : lit ? '#7f5d28' : '#15586b');
+    drawPixelDiamond(ctx, cx, cy, 7, dead ? '#1c1930' : lit ? '#ffd36e' : '#63f1e4');
+    drawPixelDiamond(ctx, cx, cy, 3.5, dead ? '#2b263f' : lit ? '#fff5cd' : sw.state ? '#e8fffd' : '#b5fffa');
+    ctx.strokeStyle = dead ? '#443c61' : lit ? '#ffeab1' : '#b9fffa';
     ctx.lineWidth = 1;
     ctx.strokeRect(Math.round(cx - 14), Math.round(cy - 10), 4, 1);
     ctx.strokeRect(Math.round(cx + 10), Math.round(cy + 9), 4, 1);
@@ -667,6 +674,14 @@ function drawSoulSwitches(ctx, room, clock) {
         const sy = cy + Math.sin(a) * 11;
         ctx.fillStyle = i ? '#d9fffc' : '#62d8df';
         ctx.fillRect(Math.round(sx), Math.round(sy), 2, 2);
+      }
+    }
+    if (sw.orderGroup && Number.isFinite(sw.order)) {
+      const pipCount = Math.max(1, sw.order);
+      const startX = cx - (pipCount * 5 - 2) / 2;
+      for (let i = 0; i < pipCount; i += 1) {
+        ctx.fillStyle = lit ? '#ffd77d' : dead ? '#554a71' : '#bafff9';
+        ctx.fillRect(Math.round(startX + i * 5), Math.round(cy - 20), 3, 3);
       }
     }
   }
@@ -715,6 +730,175 @@ function drawLifts(ctx, room, clock) {
     ctx.fillRect(lx + 12, ly + T - 9, 4, 1);
     ctx.fillRect(lx + pw - 16, ly + T - 9, 4, 1);
   }
+}
+
+function drawElevators(ctx, room, clock) {
+  for (const elevator of room.elevators) {
+    const px = elevator.x * T;
+    const pw = elevator.w * T;
+    const py = elevator.y * T;
+    const topRail = elevator.stops[0] * T;
+    const bottomRail = (elevator.stops[elevator.stops.length - 1] + 1) * T;
+
+    // Rails, rungs and floor pips for every stop.
+    ctx.fillStyle = 'rgba(112, 190, 214, 0.2)';
+    ctx.fillRect(px + 4, topRail, 1, bottomRail - topRail);
+    ctx.fillRect(px + pw - 5, topRail, 1, bottomRail - topRail);
+    for (let y = topRail + 6; y < bottomRail; y += 10) {
+      ctx.fillStyle = 'rgba(158, 223, 237, 0.2)';
+      ctx.fillRect(px + 2, y, 5, 1);
+      ctx.fillRect(px + pw - 7, y, 5, 1);
+    }
+    const activeStop = elevator.moving ? elevator.targetIndex : elevator.index;
+    elevator.stops.forEach((stop, index) => {
+      const lit = index === activeStop;
+      ctx.fillStyle = lit ? '#ffdc85' : '#393354';
+      ctx.fillRect(px - 4, stop * T + T - 6, 3, 4);
+      ctx.fillRect(px + pw + 1, stop * T + T - 6, 3, 4);
+      if (lit) {
+        ctx.fillStyle = 'rgba(255, 220, 133, 0.3)';
+        ctx.fillRect(px - 5, stop * T + T - 7, 5, 1);
+        ctx.fillRect(px + pw, stop * T + T - 7, 5, 1);
+      }
+    });
+
+    const lx = Math.round(px);
+    const ly = Math.round(py);
+    ctx.fillStyle = '#0a0c1c';
+    ctx.fillRect(lx - 2, ly - 2, pw + 4, T + 4);
+    ctx.fillStyle = '#32405c';
+    ctx.fillRect(lx, ly, pw, T);
+    ctx.fillStyle = '#a4bdd8';
+    ctx.fillRect(lx, ly, pw, 3);
+    ctx.fillStyle = '#e0f2ff';
+    ctx.fillRect(lx + 2, ly, pw - 4, 1);
+    ctx.fillStyle = '#1d2b43';
+    ctx.fillRect(lx, ly + T - 6, pw, 6);
+    ctx.fillStyle = '#497293';
+    ctx.fillRect(lx + 4, ly + 6, pw - 8, 1);
+    for (const rx of [lx + 5, lx + pw - 8]) {
+      ctx.fillStyle = '#6bdac7';
+      ctx.fillRect(rx, ly + 5, 3, 3);
+      ctx.fillStyle = '#d2fffa';
+      ctx.fillRect(rx + 1, ly + 6, 1, 1);
+    }
+    // Little floor lights across the cab face.
+    const lampCount = elevator.stops.length;
+    const lampStart = lx + pw / 2 - (lampCount * 5 - 2) / 2;
+    for (let i = 0; i < lampCount; i += 1) {
+      ctx.fillStyle = i === activeStop ? '#ffe08f' : '#233955';
+      ctx.fillRect(Math.round(lampStart + i * 5), ly + T - 12, 3, 2);
+    }
+    const middle = lx + pw / 2;
+    drawPixelDiamond(ctx, middle, ly + T / 2, 6, elevator.moving ? '#e6fffd' : '#5edbd7');
+    drawPixelDiamond(ctx, middle, ly + T / 2, 3, '#143a55');
+  }
+}
+
+const WARP_PALETTES = {
+  A: { ring: '#bfa4ff', bright: '#78fff2', core: '#2b2c6a' },
+  B: { ring: '#ffd28a', bright: '#ff9c82', core: '#633425' },
+  C: { ring: '#8df8ff', bright: '#dcfffb', core: '#1e5264' }
+};
+
+function drawWarps(ctx, room, clock) {
+  for (const warp of room.warps) {
+    const palette = WARP_PALETTES[warp.pair] || WARP_PALETTES.A;
+    const cx = (warp.x + 0.5) * T;
+    const cy = (warp.y + 0.5) * T + Math.sin(clock * 2.1 + warp.x * 0.8) * 1.3;
+    const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, 25);
+    glow.addColorStop(0, warp.pair === 'B' ? 'rgba(255, 195, 123, 0.3)' : 'rgba(179, 157, 255, 0.32)');
+    glow.addColorStop(0.5, 'rgba(125, 241, 230, 0.1)');
+    glow.addColorStop(1, 'rgba(125, 241, 230, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(cx - 27, cy - 27, 54, 54);
+    drawPixelDiamond(ctx, cx, cy, 11, palette.core);
+    drawPixelDiamond(ctx, cx, cy, 8, palette.ring);
+    drawPixelDiamond(ctx, cx, cy, 4.5, palette.bright);
+    drawPixelDiamond(ctx, cx, cy, 2, '#0b0b1c');
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(clock * 1.7 + warp.x * 0.5);
+    for (let i = 0; i < 3; i += 1) {
+      const angle = i * (TAU / 3);
+      ctx.fillStyle = i === 0 ? palette.bright : palette.ring;
+      ctx.fillRect(Math.round(Math.cos(angle) * 14) - 1, Math.round(Math.sin(angle) * 14) - 1, 3, 3);
+    }
+    ctx.restore();
+  }
+}
+
+function drawNestGate(ctx, x, y, clock, returning) {
+  const cx = (x + 0.5) * T;
+  const cy = (y + 0.5) * T;
+  const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 30);
+  glow.addColorStop(0, returning ? 'rgba(255, 214, 145, 0.28)' : 'rgba(189, 151, 255, 0.34)');
+  glow.addColorStop(0.5, 'rgba(119, 238, 234, 0.09)');
+  glow.addColorStop(1, 'rgba(119, 238, 234, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(cx - 32, cy - 32, 64, 64);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = '#0d0b22';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 11, 16, 0, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = returning ? '#ffd07e' : '#c4a4ff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.strokeStyle = returning ? '#b8fff5' : '#8afff0';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 6.2, 10.5, 0, clock * 1.6, clock * 1.6 + 3.1);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 6.2, 10.5, 0, clock * 1.6 + Math.PI, clock * 1.6 + Math.PI + 3.1);
+  ctx.stroke();
+  if (returning) {
+    ctx.fillStyle = '#fff0b4';
+    ctx.fillRect(2, -1, 5, 1);
+    ctx.fillRect(2, -3, 1, 5);
+    ctx.fillRect(3, -2, 1, 3);
+  } else {
+    // a little nested frame inside the frame
+    ctx.strokeStyle = '#ffe4a2';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-3.5, -4.5, 7, 8);
+    ctx.fillStyle = '#d6bdff';
+    ctx.fillRect(-1, -1, 2, 2);
+  }
+  ctx.restore();
+}
+
+function drawNestMarkers(ctx, room, clock) {
+  for (const entrance of room.nestEntrances) drawNestGate(ctx, entrance.x, entrance.y, clock, false);
+  for (const exit of room.nestExits) drawNestGate(ctx, exit.x, exit.y, clock, true);
+}
+
+function drawNestedFrame(ctx, room, clock) {
+  if (!state.roomStack.length) return;
+  const w = room.w * T;
+  const h = room.h * T;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(209, 169, 255, 0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([5, 4]);
+  ctx.lineDashOffset = -clock * 7;
+  ctx.strokeRect(5, 5, w - 10, h - 10);
+  ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(255, 213, 135, 0.42)';
+  ctx.lineWidth = 1;
+  const corner = 15;
+  for (const [x, y, dx, dy] of [
+    [8, 8, 1, 1], [w - 8, 8, -1, 1], [8, h - 8, 1, -1], [w - 8, h - 8, -1, -1]
+  ]) {
+    ctx.beginPath();
+    ctx.moveTo(x + dx * corner, y);
+    ctx.lineTo(x, y);
+    ctx.lineTo(x, y + dy * corner);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /* ------------------------------------------------------------
@@ -815,6 +999,7 @@ function drawRange(ctx, room, clock) {
 function drawTargetLink(ctx, target, clock) {
   if (!target) return;
   const obj = target.obj;
+  if (obj.parentGate) return;
   const source = target.kind === 'lever'
     ? { x: obj.x + 0.5, y: obj.y + 0.5 }
     : { x: obj.x + 0.5, y: obj.y + 0.5 };
@@ -879,13 +1064,17 @@ function renderGame() {
   drawPlates(ctx, room);
   drawGates(ctx, room, clock);
   drawLevers(ctx, room, clock);
+  drawWarps(ctx, room, clock);
+  drawNestMarkers(ctx, room, clock);
   if (state.control === 'soul') drawSoulSwitches(ctx, room, clock);
   drawLifts(ctx, room, clock);
+  drawElevators(ctx, room, clock);
   if (state.control === 'soul' && state.soul) drawRange(ctx, room, clock);
   if (state.target) drawTargetLink(ctx, state.target, clock);
   drawBody(ctx);
   if (state.control === 'soul' && state.soul) drawSoul(ctx, state.soul);
   drawParticles(ctx);
+  drawNestedFrame(ctx, room, clock);
 }
 
 /* ------------------------------------------------------------
