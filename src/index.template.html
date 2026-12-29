@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#080810">
+  <meta name="description" content="双生回廊：离线可玩的像素风双形态解谜平台游戏。">
+  <title>双生回廊 · SOULBOUND</title>
+  <style>/*__STYLES__*/</style>
+</head>
+<body>
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
+
+  <div id="app">
+    <section id="titleScreen" class="title-screen">
+      <header class="title-top">
+        <div class="mini-brand"><span class="mini-mark"></span><span>SOULBOUND</span></div>
+        <div class="title-top-right"><span>离线像素解谜</span><span class="dot-sep">/</span><span>第一幕</span></div>
+      </header>
+
+      <main class="title-main">
+        <div class="title-copy">
+          <p class="eyebrow"><span class="eyebrow-mark"></span>第一幕 · 觉醒</p>
+          <h1 class="title-logo" aria-label="双生回廊">
+            <span class="logo-line"><span class="logo-human">双生</span><span class="logo-soul">回廊</span></span>
+            <span class="logo-sub">SOULBOUND</span>
+          </h1>
+          <p class="title-tagline">一半留在原地，一半穿过墙去。</p>
+          <p class="title-desc">旋转在肉体与灵魂之间。用重量、穿墙与机关，收集金币，打开回廊里每一扇只认一种形态的门。</p>
+          <div class="title-actions">
+            <button id="btnPlay" class="btn btn-primary btn-large" type="button"><span class="btn-arrow">▶</span><span id="btnPlayText">开始旅程</span></button>
+            <button id="btnSelect" class="btn btn-ghost" type="button">选择关卡</button>
+            <button id="btnHelpTitle" class="btn btn-text" type="button">操作指南</button>
+          </div>
+          <p id="titleProgress" class="title-progress">第一幕 · 6 个房间</p>
+        </div>
+
+        <div class="title-visual" aria-hidden="true">
+          <div class="hero-frame">
+            <canvas id="heroCanvas" width="320" height="280"></canvas>
+            <span class="hero-chip hero-chip-human">人形 · 实体</span>
+            <span class="hero-chip hero-chip-soul">灵魂 · 虚体</span>
+          </div>
+        </div>
+      </main>
+
+      <footer class="title-footer">
+        <span><kbd>←</kbd><kbd>→</kbd> 行走</span>
+        <span><kbd>↑</kbd><kbd>↓</kbd> 灵魂飞行</span>
+        <span><kbd>空格</kbd> 技能</span>
+        <span><kbd>F</kbd> 转形</span>
+      </footer>
+    </section>
+
+    <section id="selectScreen" class="select-screen" hidden>
+      <div class="subpage-head">
+        <button id="btnSelectBack" class="btn btn-text" type="button">← 返回</button>
+        <div class="subpage-title">
+          <p class="eyebrow">第一幕 · 觉醒</p>
+          <h2>选择房间</h2>
+        </div>
+        <span id="selectProgress" class="subpage-count"></span>
+      </div>
+      <div id="levelGrid" class="level-grid"></div>
+      <p class="select-foot">完成一个房间，会点亮下一扇门。</p>
+    </section>
+
+    <section id="gameScreen" class="game-screen" data-form="body" hidden>
+      <header class="game-topbar">
+        <div class="game-brand"><span class="mini-mark"></span><span class="brand-text">双生回廊</span></div>
+        <div class="hud-center">
+          <div id="hudTitle" class="hud-title"></div>
+          <div id="hintLine" class="hud-hint" aria-live="polite"></div>
+        </div>
+        <div class="hud-actions">
+          <div id="coinPill" class="coin-pill" role="status" aria-label="金币">
+            <span class="coin-ico" aria-hidden="true"></span><span id="coinCount">0 / 0</span>
+          </div>
+          <button id="btnSound" class="icon-btn" type="button" aria-label="音效" title="音效">♪</button>
+          <button id="btnRestart" class="icon-btn" type="button" aria-label="重试本房间" title="重试本房间 (R)">↻<span class="icon-key">R</span></button>
+          <button id="btnPause" class="icon-btn" type="button" aria-label="暂停菜单" title="暂停 (Esc)">≡</button>
+        </div>
+      </header>
+
+      <div id="playArea" class="play-area">
+        <div id="stageWrap" class="stage-wrap">
+          <canvas id="gameCanvas" aria-label="关卡画面"></canvas>
+          <div id="stageBanner" class="stage-banner" hidden></div>
+          <div id="toast" class="toast" hidden></div>
+        </div>
+      </div>
+
+      <div id="controlDock" class="control-dock" aria-label="操作按钮">
+        <div class="dpad" aria-label="方向">
+          <button class="pad pad-up" data-dir="up" type="button" aria-label="向上">▲<span class="pad-key">W</span></button>
+          <button class="pad pad-left" data-dir="left" type="button" aria-label="向左">◀<span class="pad-key">A</span></button>
+          <span class="pad-center" aria-hidden="true"></span>
+          <button class="pad pad-right" data-dir="right" type="button" aria-label="向右">▶<span class="pad-key">D</span></button>
+          <button class="pad pad-down" data-dir="down" type="button" aria-label="向下">▼<span class="pad-key">S</span></button>
+        </div>
+
+        <button id="btnSwitch" class="switch-btn" type="button" aria-label="在人形与灵魂之间转换">
+          <span class="switch-rotor"><span class="rotor-mark">⇄</span></span>
+          <span class="switch-caption">转形 <kbd>F</kbd></span>
+        </button>
+
+        <button id="btnSkill" class="skill-btn" type="button" aria-label="使用当前形态的主动技能">
+          <span class="skill-glyph">技</span>
+          <span id="skillCaption" class="skill-caption">实体开关</span>
+          <span class="skill-key">空格</span>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <div id="overlay" class="overlay" hidden></div>
+  <script>/*__SCRIPT__*/</script>
+</body>
+</html>
