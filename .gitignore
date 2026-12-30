@@ -4,3 +4,4 @@ Thumbs.db
 tools/_inline-check.js
 shots/*failure*.png
 shots/_*.png
+dist/

@@ -1,6 +1,7 @@
 # 双生回廊 · SOULBOUND
 
 离线可玩的像素风 2D 横版双形态解谜游戏。直接用浏览器打开 `index.html` 即可，不需要服务器、网络或安装依赖。
+每次推送到 `main`，GitHub Actions 都会先校验关卡内容、重新构建单文件，再把构建产物发布到 GitHub Pages。
 
 **当前版本：四幕 · 27 个关卡。前三幕共 17 道教学关卡；第四幕「合流」包含 10 道综合关卡。**
 
@@ -143,30 +144,115 @@
 
 ```text
 soulbound/
-  index.html          ← 构建产物：单个离线 HTML，可直接打开/分发
-  build.mjs           ← 把 src 下的样式和脚本内联成单个 HTML
+  index.html                    ← 本地构建产物：单个离线 HTML，可直接打开/分发
+  build.mjs                     ← 自动发现并校验关卡 → 组装成单个 HTML；--out dist 供 CI 使用
+  .github/workflows/pages.yml   ← 校验 → 构建 → 上传 Pages artifact → 部署
   src/
     index.template.html
     style.css
-    data.js           ← 规则常量、ACTS、前三幕 LESSON_OPS、27 关数据与第四幕地图
-    core.js           ← 状态机、机关与物理、电梯/镜门/嵌套/符阵/巡逻/箱子/阳光
-    render.js         ← 像素精灵、画面与标题插画
-    ui.js             ← 弹窗（教学开场 / 第四幕短开场）、选关、存档迁移、输入、调试快照
-  tools/              ← 无依赖本地自动 QA 脚本（真实键盘事件 + Edge CDP）
-  shots/              ← 验收截图（level-1.png … level-27.png，及第 18 关短开场、移动端等）
+    acts.json                   ← 幕：id、label、name、tutorial、lesson、blurb
+    levels/01.json … 27.json    ← 每关一个独立 JSON：地图、金币、机关、开场文案全部自带
+    engine/core.js              ← 规则引擎：状态机、物理、机关（不碰 DOM、不内置关卡）
+    view/audio.js               ← Web Audio 合成音效
+    view/render.js              ← Canvas 渲染（只读 engine 状态，不修改模拟）
+    app/ui.js                   ← 框架：标题/选关/弹窗/存档/输入/主循环/调试 API
+  tools/
+    content.mjs                 ← 关卡发现与结构/引用校验（build 与 validate 共用）
+    validate-content.mjs        ← 只校验不构建
+    qa-*.mjs / cdp.mjs          ← 无依赖浏览器 QA（真实键盘事件 + Edge CDP）
+  shots/                        ← 验收截图（level-1.png … level-27.png，及第 18 关短开场、移动端等）
 ```
 
-修改源码后重新生成单文件：
+## 构建与发布
 
 ```powershell
-node build.mjs
+node tools/validate-content.mjs   # 只校验：列出一幕幕有多少关
+node build.mjs                    # 生成根目录 index.html（本地直接打开）
+node build.mjs --out dist         # 生成 dist/index.html（CI 上传这个目录）
 ```
+
+构建不需要 `npm install`、打包器或任何第三方依赖，Node 20+ 即可（CI 用 Node 22）。
+产物是确定性的（不写时间戳）。`index.html` 是生成文件，不要手改；改源码或关卡后重新构建即可。
+GitHub Actions 在 push 到 `main` 或手动触发时依次执行：Checkout → Setup Node → 校验关卡 →
+`node build.mjs --out dist` → 上传 `dist` 为 Pages artifact → 部署。Pages 上的版本永远是本次 CI
+重新构建出来的，仓库里提交的 `index.html` 只用于本地直接打开，不参与部署。
+
+## 分层约定
+
+四层之间只通过显式 API 与事件通信，目的就是新增关卡时不用改引擎或框架：
+
+- **内容层**：`src/acts.json` 和 `src/levels/*.json` 是纯数据，不写代码。每个关卡的地图、金币、
+  机关、教学操作表都放在自己的文件里，不再有 `MAPS` / `LESSON_OPS` 这类共享表。
+  `build.mjs` 自动扫描 `src/levels/*.json`、校验后按 `(幕的顺序, id 数字)` 排序，整体序列化进
+  `<script id="soulbound-content" type="application/json">`；页面启动时由 app 层读取。
+- **引擎层** `src/engine/core.js`：只负责规则——状态机、物理、碰撞、机关、巡逻者、箱子、阳光、
+  嵌套与顺序符阵。它不读取关卡列表、不碰 DOM，也不调用任何 UI 函数。app 用
+  `engine.setLevel(level, index)` 告诉它当前关卡；引擎通过 `engine.on()` 向外发事件：
+  `notice`、`sfx`、`layout`、`level-complete`、`complete-modal`、`fail-modal`。
+  弹什么提示、播什么音、何时弹窗、怎么排版都由 app 的 `setupEngineEvents()` 决定。
+  app 还用共享快照上的 `state.active` 表示「现在是否处于可交互的游戏画面」；场景、弹窗、相机、
+  时钟、选关页签这些纯展示字段只由 app 写入，引擎源码不读取它们。
+- **视图层** `src/view/render.js`：只读 `engine.state` 与引擎导出的查询函数来画 Canvas；`audio.js`
+  只负责合成音效。它们不包含任何关卡数据。
+- **应用层** `src/app/ui.js`：唯一知道 DOM 外壳、幕/关卡列表、存档、输入映射和弹窗模板的层；
+  负责把引擎事件翻译成界面行为（toast、音效、重排画布、通关/失败弹窗）。
+
+没有使用 ES module 打包：每个源文件都是一个 IIFE，把自己挂到 `window.Soulbound` 的命名空间
+（`content` / `engine` / `view` / `audio`），导出的对象就是层间接口。`build.mjs` 按
+`SOURCE_MODULES` 的依赖顺序把文件内联进同一个 `<script>`，因此最终仍是一个可离线双击打开的 HTML。
+源码里 `src/app/ui.js` 顶部解构了它从引擎/视图拿到的全部接口，可以直接看出依赖方向。
+
+## 新增 / 修改一个关卡
+
+1. 复制 `src/levels/` 里最接近的一关，改文件名（文件名必须等于 `id`，例如 `28.json` ↔ `"id": "28"`）。
+2. 改 `act` 指向 `src/acts.json` 已有幕的 `id`。想加新幕，就在 `acts.json` 追加一条，
+   再给关卡填新的 `act`；选关页标签、幕数、存档长度和标题统计都会自动跟着数据走。
+3. 改本关的 `name`、`blurb`、`coinGoal`、`rooms` 即可。**不需要**改 `build.mjs`、引擎、UI
+   或任何总表——目录扫描会自动发现新文件。
+4. 运行 `node tools/validate-content.mjs`，再 `node build.mjs`；开场/选关数字、存档长度会自动更新。
+
+必填字段：`id`（数字字符串）、`act`（`acts.json` 的幕 id）、`name`、`blurb`、`coinGoal`、
+`rooms`（非空数组）。`tutorial: true` 的幕（当前为前三幕）还要求本关自带：
+
+- `ops`：`[{ "keys": ["←", "→"], "text": "人形行走" }, …]`，教学开场的操作表；
+- `ideas`：要点字符串数组；`tip`：一句练习提示。综合幕不需要也不显示这些字段。
+
+关卡排序由 `acts.json` 顺序 + `id` 数字决定，与文件名排序无关。当前存档按关卡位置记录
+（`progress.completed` 数组）；把新关追加到末尾或新幕不会影响旧存档，插入已有幕中间则会让
+后面的下标后移，需要留意旧存档。
+
+## 关卡 JSON 与数据字段
+
+- 每个 `rooms[i].map` 是等宽的 ASCII 字符串数组；**只有 `#` 是实心地形**，其余字母在载入时都会
+  变成空气，仅用于设计时标注。出生点、出口、金币和机关要写在 `start` / `exits` / `coins` /
+  对应机关数组里（坐标是 0 起的格子）。地图行宽不一致、引用不存在的 id 等问题都会被 build 拦住。
+- 房间公共字段：`label`、`map`、`start`、`exits`；可选数组默认都是空：
+  `gates`、`levers`、`soulSwitches`、`coins`、`plates`、`bridges`、`lifts`、`elevators`、`warps`、
+  `portals`、`nestEntrances` / `nestExits`、`orderGroups`、`groups`、`monsters`、`boxes`、`windows`。
+  嵌套内厅用 `nested: true` 标记，`nestEntrances[].to` / `portals[].to` 是同一关 `rooms` 数组下标。
+- 机关引用关系（校验会检查）：拉杆 / 魂印的 `gate`、魂印的 `lift` / `elevator` / `bridge`、
+  吊桥的 `plate` 与 `lock`、`orderGroups[g].gate` 与按 `order` 递增的 `nodes`；镜门 `warps`
+  同一 `pair` 必须恰好两个门环。内厅的 `parentGate` 可引用同关其他房间的闸门。
+- 各类实体 `id` 在各自数组内必须唯一；`warps` 用 `pair` 配色。
+  教学幕的 `ops` / `ideas` / `tip` 由校验强制存在，综合幕只靠 `blurb` 与 `coinGoal` 生成短开场。
+- 现有机关字段逐一沿用：`elevators`（`stops`、`index`、`w`）、`warps`、`nestEntrances` /
+  `nestExits`、`orderGroups`、`boxes`、`windows`、`monsters.bounds`。巡逻者在指定楼层边界内折返；
+  镜门会额外产生 3.5 格保险折返区；箱子会截断巡逻路线并让它折返。
+- 嵌套内厅离开时把房间对象存进 `state.nestedRooms`（按房间下标）；重进时用
+  `restoreNestedRoom()` 原样恢复而不是 `loadRoom()` 重建。`loadRoom()` 会清空这份记忆并把对应
+  金币从 `state.collectedCoins` 中移除，所以 `R` / `startLevel()` / `enterPortal()` 仍是全新的房间尝试。
+- 规则常量都在 `src/engine/core.js` 顶部：`T = 24`（每格 24 像素）、`RANGE = 6`（灵魂活动半径）、
+  `PORTAL_GUARD = 3.5`（镜门折返距离）、`BOX_H = 2`（箱高）、
+  `WINDOW_BLOCK_COVERAGE = 0.65`（方窗遮蔽阈值）等。改规则只动引擎，改关卡只动 JSON。
+- `coinGoal` 是通关所需金币数；当前第四幕多数是 5 枚收 4 枚，第 27 关 6 枚收 5 枚，均留了容错。
+  当前项目仍是单文件、纯前端，不包含后端与联网功能。
 
 ## 自动验收
 
 QA 使用本机 Edge + 无依赖的 Chrome DevTools Protocol 脚本，通过真实键盘事件驱动游戏；不需要安装 npm 包。启动游戏本身不需要 Node。所有 QA 浏览器都以 `--mute-audio` 启动，测试 helper 在每次页面加载或重载后调用 `__soulbound.ui.setMuted(true)`，因此 QA 全程关闭声音。
 
 ```powershell
+node tools/qa-build.mjs      # 构建链路：新 JSON 自动发现并进入产物、坏地图/断引用被拦截、内嵌内容一致、脚本语法
 node tools/qa-play.mjs       # 第一幕：真实键盘通关 6 关，验证金币、门锁、机关、范围与回体
 node tools/qa-act2.mjs      # 第二幕：真实键盘通关 5 关，验证电梯、镜门、嵌套、顺序符阵
 node tools/qa-act3.mjs      # 第三幕：真实键盘通关 6 关，验证巡逻、失败重开、电梯运怪、折返线、日光、推箱、落坑成桥
@@ -196,17 +282,6 @@ node tools/qa-visual.mjs    # 重拍第 1 关教学开场与场景
 - 三个教学幕共有 17 关，每一关开场都是 `modal-tutorial`，带有 `op-grid` 操作表（至少 4 项）、教学关卡标签与「本课操作」。
 - 从第 18 关起逐关检查开场都是 `modal-brief`：恰好一句描述、一个通关条件、只有「进入关卡」和「返回选关」两个操作按钮；没有 `.op-grid`、`.pill-row`、`.intro-tip`、`.threat-strip`、`.form-grid`、`.control-row`、`.lesson-head`；常驻 HUD 提示为空。
 - 旧存档迁移：只剩第一幕进度时打开第 07 关，通关前两幕时打开第 12 关，通关前三幕（17 关）时打开第 18 关并默认落在第四幕；27 关的 `completed` 数组保持正确长度与已完成数。
-
-## 数据入口
-
-- 关卡与金币位置都在 `src/data.js` 的 `ACTS` / `LEVELS` / `MAPS` / `LESSON_OPS` 中；改布局时注意 ASCII 行宽必须一致。
-- `ACTS` 的 `tutorial` 决定开场模板：前三幕为 `true`，第四幕为 `false`；`LEVELS` 用 `act` 指定所属幕。`LEVELS.length` 驱动标题、选关、通关流程与存档长度。
-- 前三幕每关的 `ops` 来自 `LESSON_OPS`（`{ keys, text }` 项），只用于教学开场；第四幕关卡不写 `ops`、`ideas` 或 `tip`，仅用 `blurb`（必须是一句话）和 `coinGoal`。
-- 第四幕地图名：`warmWell`（18）、`lampOrderFloors`（19）、`mirrorWindow`（20）、`shadowBridge`（21）、`mirrorOrder`（22）、`darkNestOuter` / `darkNestInner`（23）、`nightShift`（24）、`bridgeSchedule`（25）、`nestOuterThree` / `nestedBridgeInner`（26）、`finalOuter` / `finalInner`（27）。
-- 新机关数据沿用既有字段：`elevators`、`warps`、`nestEntrances` / `nestExits`、`orderGroups`、`boxes`、`windows`、`monsters.bounds`；巡逻者在作者指定楼层边界内折返，镜门会额外产生 3.5 格保险折返区，箱子会截断巡逻路线、让它折返。
-- 嵌套内厅离开时把房间对象存进 `state.nestedRooms`（按房间下标）；重进时用 `restoreNestedRoom()` 原样恢复而不是 `loadRoom()` 重建。`loadRoom()` 会清空这份记忆并把对应金币从 `state.collectedCoins` 中移除，所以 `R`/`startLevel()`/`enterPortal()` 仍是全新的房间尝试。
-- `RANGE = 6` 格是全游戏统一的活动半径试玩值；`PORTAL_GUARD = 3.5` 是镜门折返距离；箱高 `BOX_H = 2`，方窗遮蔽阈值 `WINDOW_BLOCK_COVERAGE = 0.65`。
-- 可调 `coinGoal` 改变门槛；第四幕目标多数是 5 枚收 4 枚，第 27 关是 6 枚收 5 枚，均有容错。当前关卡为单文件、纯前端，不包含后端与联网功能。
 
 ## 美术与声音
 

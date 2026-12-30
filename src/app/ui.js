@@ -1,4 +1,58 @@
 /* ============================================================
+   SOULBOUND · APP
+   Screens, modals, save data, input mapping and boot. This is the
+   only layer that knows about the DOM chrome and the level list;
+   it drives the engine through its public API and events.
+   ============================================================ */
+(function (Soulbound) {
+'use strict';
+
+// Injected by build.mjs into <script id="soulbound-content">: { acts, levels }.
+const content = Soulbound.content;
+const ACTS = content.acts;
+const LEVELS = content.levels;
+const SAVE_KEY = 'soulbound.save.v1';
+
+const engine = Soulbound.engine;
+const view = Soulbound.view;
+const audio = Soulbound.audio;
+const {
+  state, T, RANGE, EXIT_RADIUS, PORTAL_GUARD, BOX_W, BOX_H,
+  clamp, pad2, formatTime, distance, escapeHtml,
+  KEY_TO_DIR, input, DIRECTIONS, isDirDown, clearInputs,
+  findIn, getElevator, refreshMonsterBounds, refreshAllMonsterBounds,
+  monsterOnElevatorAt, nearestMonsterDistance, boxSupportedAt, floorLightInfo,
+  isCurrentFloorLit, bodyCenter, refreshBridges, coinGoalForLevel, coinsCollectedCount,
+  isSoulOutOfRange, isMachineMoving, isInputLockedNow, isSoulSwitchDead,
+  findLeverNear, findSoulSwitchNear, loadRoom, toggleForm, useSkill,
+  updateGame, updateVisualsOnly, setLevel
+} = engine;
+const {
+  initArt, resizeGameCanvas, resizeBackdrop, drawBackdrop, renderGame, drawHero
+} = view;
+const { unlockAudio, Sound, setAudioMuted } = audio;
+
+// App-owned DOM cache (the renderer keeps its own canvas references).
+const dom = {};
+
+// Presentation-only fields live on the shared runtime snapshot so the debug
+// API keeps its existing shape. The engine never reads them: it only follows
+// the `active` gate, which the helpers below keep in sync with scene/modal.
+Object.assign(state, {
+  scene: 'title',
+  modal: null,
+  selectAct: 1,
+  camera: { active: false, ratio: 1, displayW: 0, clipW: 0 },
+  clock: 0,
+  lastFrame: 0,
+  helpReturn: null
+});
+
+function syncEngineGate() {
+  state.active = state.scene === 'game' && state.modal === null;
+}
+
+/* ============================================================
    UI, SCREENS, MODALS, INPUT & BOOT
    ============================================================ */
 
@@ -194,6 +248,7 @@ function goTitle() {
   hideModal();
   clearInputs();
   state.scene = 'title';
+  syncEngineGate();
   state.room = null;
   state.roomStack = [];
   state.nestedRooms = {};
@@ -216,6 +271,7 @@ function goSelect() {
   hideModal();
   clearInputs();
   state.scene = 'select';
+  syncEngineGate();
   state.room = null;
   state.roomStack = [];
   state.nestedRooms = {};
@@ -243,7 +299,7 @@ function startLevel(index, options = {}) {
   const targetIndex = clamp(Number(index) || 0, 0, LEVELS.length - 1);
   hideModal();
   state.scene = 'game';
-  state.levelIndex = targetIndex;
+  setLevel(LEVELS[targetIndex], targetIndex);
   state.collectedCoins = new Set();
   state.nearBlockedExit = false;
   state.roomStack = [];
@@ -258,6 +314,7 @@ function startLevel(index, options = {}) {
   state.failPulse = 0;
   state.resetting = false;
   state.modal = null;
+  syncEngineGate();
   dom.stageBanner.hidden = true;
   dom.toast.hidden = true;
   showScreen('game');
@@ -290,7 +347,7 @@ function restartLevel() {
 
 function toggleMute() {
   progress.muted = !progress.muted;
-  audioMuted = progress.muted;
+  setAudioMuted(progress.muted);
   saveProgress();
   updateSoundUI();
   if (!progress.muted) {
@@ -313,6 +370,7 @@ function updateSoundUI() {
 
 function showModal(kind, html) {
   state.modal = kind;
+  syncEngineGate();
   dom.overlay.innerHTML = html;
   dom.overlay.hidden = false;
   clearInputs();
@@ -327,6 +385,7 @@ function showModal(kind, html) {
 
 function hideModal() {
   state.modal = null;
+  syncEngineGate();
   if (dom.overlay) {
     dom.overlay.hidden = true;
     dom.overlay.innerHTML = '';
@@ -520,7 +579,7 @@ function legendHelpHtml() {
       <span class="modal-count">回廊守则</span>
     </div>
     <h2 id="helpTitle">一半留在原地，<br>一半穿过墙去。</h2>
-    <p class="lead">前三幕是教学关卡：每关开场会列出本课操作、机关与练习。第四幕起的综合关只显示一句描述、进入按钮和通关条件。出口只接受合二为一的肉体，灵魂最后要回到身体里。</p>
+    <p class="lead">教学关卡的开场会列出本课操作、机关与练习；综合关只显示一句描述、进入按钮和通关条件。出口只接受合二为一的肉体，灵魂最后要回到身体里。</p>
     <div class="help-sections">
       <div class="help-block gold">
         <h3>金币与出口</h3>
@@ -552,7 +611,7 @@ function legendHelpHtml() {
       </div>
       <div class="help-block danger">
         <h3>巡逻者与返回路线</h3>
-        <p>从巡夜教学关（第三幕）起，巡逻者只在标出的红线边界内往返。人形与它接触会立即失败，必须从本关起点重来；灵魂可以安全穿过。巡逻者会随脚下的电梯上下，却不能进入镜门：同层镜门会截断它的巡逻范围，让它停在门前的折返线处。后续房间需要原路折回，先想好怎样回来。</p>
+        <p>巡逻者只在标出的红线边界内往返。人形与它接触会立即失败，必须从本关起点重来；灵魂可以安全穿过。巡逻者会随脚下的电梯上下，却不能进入镜门：同层镜门会截断它的巡逻范围，让它停在门前的折返线处。后续房间需要原路折回，先想好怎样回来。</p>
       </div>
       <div class="help-block sun">
         <h3>方窗、阳光与箱子</h3>
@@ -622,7 +681,7 @@ function showCompleteModal() {
   let lead = `回廊又亮起一盏灯。${escapeHtml(level.name)}，已经通过。`;
   if (!hasNext) {
     lead = allDone
-      ? '四幕回廊全部点亮。教学、镜门、内厅、暗窗与巡逻者的脚步声都已归于安静——谢谢游玩。'
+      ? '整座回廊全部点亮。教学、镜门、内厅、暗窗与巡逻者的脚步声都已归于安静——谢谢游玩。'
       : '这扇门已经通过。可以回到关卡选择，重新走一条别的路。';
   } else if (nextLevel && actOf(nextLevel) !== actOf(level)) {
     const nextAct = getAct(actOf(nextLevel));
@@ -1302,7 +1361,7 @@ function setupDebugApi() {
     ui: {
       setMuted(value) {
         progress.muted = !!value;
-        audioMuted = progress.muted;
+        setAudioMuted(progress.muted);
         saveProgress();
         updateSoundUI();
         return progress.muted;
@@ -1323,14 +1382,38 @@ function setupDebugApi() {
   };
 }
 
+
+/* ------------------------------------------------------------
+   Engine → app event bridge
+   The engine knows nothing about toasts, sound, layout or modals;
+   this is the single place where its events become UI behaviour.
+   ------------------------------------------------------------ */
+
+function setupEngineEvents() {
+  engine.on('notice', (text) => showToast(text));
+  engine.on('sfx', ({ name, args }) => {
+    const play = Sound[name];
+    if (typeof play === 'function') play.apply(Sound, args);
+  });
+  engine.on('layout', ({ immediate } = {}) => {
+    resizeGameCanvas();
+    if (immediate) fitStage();
+    else requestAnimationFrame(fitStage);
+  });
+  engine.on('level-complete', ({ index }) => markLevelCompleted(index));
+  engine.on('complete-modal', () => showCompleteModal());
+  engine.on('fail-modal', () => showFailModal());
+}
+
 /* ------------------------------------------------------------
    Boot
    ------------------------------------------------------------ */
 
 function boot() {
   cacheDom();
+  setupEngineEvents();
   progress = loadProgress();
-  audioMuted = progress.muted;
+  setAudioMuted(progress.muted);
   initArt();
   resizeBackdrop();
   setupInput();
@@ -1340,6 +1423,7 @@ function boot() {
   updateTitleUI();
   showScreen('title');
   state.scene = 'title';
+  syncEngineGate();
   state.lastFrame = performance.now();
   setupDebugApi();
   requestAnimationFrame(frame);
@@ -1350,3 +1434,4 @@ if (document.readyState === 'loading') {
 } else {
   boot();
 }
+})(window.Soulbound = window.Soulbound || {});

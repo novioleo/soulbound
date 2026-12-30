@@ -1,8 +1,31 @@
 /* ============================================================
+   SOULBOUND · VIEW
+   Canvas renderer. It reads the engine's public state and helpers
+   and paints; it never mutates the simulation.
+   ============================================================ */
+(function (Soulbound) {
+'use strict';
+
+const engine = Soulbound.engine;
+const {
+  TAU, clamp, lerp, easeInOut, hash2, mulberry32, state,
+  T, RANGE, PORTAL_GUARD, BOX_W, BOX_H,
+  windowFloorOf, windowBlocker, floorLightInfo, bodyCenter, bodyOnPlate,
+  coinGoalForLevel, coinsCollectedCount, isSoulOutOfRange,
+  switchTargetPoint, isSoulSwitchDead
+} = engine;
+
+/* ============================================================
    PIXEL ART, CANVAS RENDERER & BACKDROPS
    ============================================================ */
 
-const dom = {};
+// The view owns the canvases it paints. They are already in the document
+// because the app's script tag sits at the end of <body>.
+const dom = {
+  bgCanvas: document.getElementById('bgCanvas'),
+  heroCanvas: document.getElementById('heroCanvas'),
+  gameCanvas: document.getElementById('gameCanvas')
+};
 let sprites = null;
 let bgStars = [];
 let bgSize = { w: 0, h: 0 };
@@ -1631,3 +1654,8 @@ function drawHero(clock) {
   }
   g.globalAlpha = 1;
 }
+
+Soulbound.view = {
+  initArt, resizeGameCanvas, resizeBackdrop, drawBackdrop, renderGame, drawHero
+};
+})(window.Soulbound = window.Soulbound || {});

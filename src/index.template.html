@@ -15,24 +15,24 @@
     <section id="titleScreen" class="title-screen">
       <header class="title-top">
         <div class="mini-brand"><span class="mini-mark"></span><span>SOULBOUND</span></div>
-        <div class="title-top-right"><span>离线像素解谜</span><span class="dot-sep">/</span><span>四幕</span></div>
+        <div class="title-top-right"><span>离线像素解谜</span><span class="dot-sep">/</span><span>多幕关卡</span></div>
       </header>
 
       <main class="title-main">
         <div class="title-copy">
-          <p class="eyebrow"><span class="eyebrow-mark"></span>四幕 · 回环</p>
+          <p class="eyebrow"><span class="eyebrow-mark"></span>回廊 · 回环</p>
           <h1 class="title-logo" aria-label="双生回廊">
             <span class="logo-line"><span class="logo-human">双生</span><span class="logo-soul">回廊</span></span>
             <span class="logo-sub">SOULBOUND</span>
           </h1>
           <p class="title-tagline">一半留在原地，一半穿过墙去。</p>
-          <p class="title-desc">前三幕共十七道教学关，逐课教你行走、转形、机关与巡夜。第四幕起不再教学：十关综合回廊，每关只留一句描述、进入按钮与通关条件。</p>
+          <p class="title-desc">从行走与转形开始，穿过镜门、内厅、电梯与巡夜。教学关逐课拆解机关；综合关把学过的课重新编排，每关只留一句描述、进入按钮与通关条件。</p>
           <div class="title-actions">
             <button id="btnPlay" class="btn btn-primary btn-large" type="button"><span class="btn-arrow">▶</span><span id="btnPlayText">开始旅程</span></button>
             <button id="btnSelect" class="btn btn-ghost" type="button">选择关卡</button>
             <button id="btnHelpTitle" class="btn btn-text" type="button">操作指南</button>
           </div>
-          <p id="titleProgress" class="title-progress">四幕 · 回环 · 27 个关卡</p>
+          <p id="titleProgress" class="title-progress">回廊 · 关卡</p>
         </div>
 
         <div class="title-visual" aria-hidden="true">
@@ -56,7 +56,7 @@
       <div class="subpage-head">
         <button id="btnSelectBack" class="btn btn-text" type="button">← 返回</button>
         <div class="subpage-title">
-          <p class="eyebrow">四幕 · 回环</p>
+          <p class="eyebrow">回廊 · 回环</p>
           <h2>选择关卡</h2>
         </div>
         <span id="selectProgress" class="subpage-count"></span>
@@ -116,6 +116,8 @@
   </div>
 
   <div id="overlay" class="overlay" hidden></div>
+  <!-- Filled by build.mjs from src/acts.json + src/levels/*.json. -->
+  <script id="soulbound-content" type="application/json">/*__CONTENT__*/</script>
   <script>/*__SCRIPT__*/</script>
 </body>
 </html>

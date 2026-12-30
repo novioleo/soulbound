@@ -1,4 +1,75 @@
 /* ============================================================
+   SOULBOUND · ENGINE
+   Rules, physics and the state machine.
+
+   This module owns no DOM, no renderer and no level list. The app
+   hands in the active level with setLevel() and listens to events
+   (notice / sfx / layout / level-complete / …-modal) instead of
+   the engine calling back into the UI.
+   ============================================================ */
+(function (Soulbound) {
+'use strict';
+
+/* ------------------------------------------------------------
+   Tuning constants
+   ------------------------------------------------------------ */
+
+const T = 24;              // internal pixels per tile
+const RANGE = 6;           // soul tether radius, in tiles
+const BW = 0.56;           // body width
+const BH = 0.82;           // body height
+const BODY_SPEED = 3.8;
+const SOUL_SPEED = 5.0;
+const GRAVITY = 26;
+const SOUL_INTERACT = 0.86;
+const BODY_INTERACT = 1.05;
+const COIN_RADIUS = 0.68;
+const GATE_LOCK = 0.34;
+const EXIT_RADIUS = 0.62;
+const PORTAL_RADIUS = 0.6;
+const WARP_RADIUS = 0.58;
+const NEST_RADIUS = 0.58;
+const MONSTER_W = 0.84;
+const MONSTER_H = 0.92;
+const PORTAL_GUARD = 3.5;  // Patrols turn back this far from a warp on their floor.
+const BOX_W = 0.92;        // Pushable crate is one tile wide and two units tall.
+const BOX_H = 2;
+const BOX_GRAVITY = 24;
+const BOX_MAX_FALL = 14;
+const WINDOW_BLOCK_COVERAGE = 0.65; // A crate must cover this much of the square window.
+
+/* ------------------------------------------------------------
+   Events leaving the engine
+   The engine never touches the screen directly. The app decides
+   how to present a notice, play a sound, lay out a room or open
+   a modal.
+   ------------------------------------------------------------ */
+
+const listeners = new Map();
+
+function on(type, handler) {
+  if (typeof handler !== 'function') throw new TypeError('engine.on: handler must be a function');
+  let handlers = listeners.get(type);
+  if (!handlers) listeners.set(type, (handlers = new Set()));
+  handlers.add(handler);
+  return () => handlers.delete(handler);
+}
+
+function emit(type, payload) {
+  const handlers = listeners.get(type);
+  if (!handlers) return;
+  for (const handler of [...handlers]) handler(payload);
+}
+
+function notice(text) {
+  emit('notice', text);
+}
+
+function sfx(name, ...args) {
+  emit('sfx', { name, args });
+}
+
+/* ============================================================
    CORE RULES & SIMULATION
    ============================================================ */
 
@@ -29,122 +100,6 @@ const mulberry32 = (seed) => {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-};
-
-/* ------------------------------------------------------------
-   Tiny synthesised audio. No external files.
-   ------------------------------------------------------------ */
-
-let audioMuted = false;
-let audioCtx = null;
-let audioMaster = null;
-
-function unlockAudio() {
-  if (audioMuted) return;
-  try {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      audioCtx = new AC();
-      audioMaster = audioCtx.createGain();
-      audioMaster.gain.value = 0.6;
-      audioMaster.connect(audioCtx.destination);
-    }
-    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-  } catch (_) {
-    /* Audio is nice-to-have; silence is acceptable. */
-  }
-}
-
-function audioTone(freq, options = {}) {
-  const {
-    to = freq, dur = 0.1, type = 'triangle', vol = 0.03, delay = 0
-  } = options;
-  if (audioMuted) return;
-  try {
-    unlockAudio();
-    if (!audioCtx) return;
-    const start = audioCtx.currentTime + delay;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(Math.max(20, freq), start);
-    if (to !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), start + dur);
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), start + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-    osc.connect(gain);
-    gain.connect(audioMaster);
-    osc.start(start);
-    osc.stop(start + dur + 0.04);
-  } catch (_) {
-    /* Ignore audio failures. */
-  }
-}
-
-const Sound = {
-  unlock: unlockAudio,
-  click() {
-    audioTone(330, { to: 392, dur: 0.055, type: 'triangle', vol: 0.024 });
-  },
-  start() {
-    audioTone(392, { to: 523, dur: 0.14, type: 'triangle', vol: 0.032 });
-  },
-  switchOut() {
-    audioTone(300, { to: 680, dur: 0.17, type: 'triangle', vol: 0.042 });
-    audioTone(900, { to: 1260, dur: 0.14, type: 'sine', vol: 0.018, delay: 0.06 });
-  },
-  switchIn() {
-    audioTone(720, { to: 330, dur: 0.19, type: 'triangle', vol: 0.04 });
-    audioTone(1120, { to: 640, dur: 0.11, type: 'sine', vol: 0.014, delay: 0.02 });
-  },
-  lever(on) {
-    audioTone(on ? 210 : 170, { to: on ? 330 : 140, dur: 0.14, type: 'square', vol: 0.026 });
-    audioTone(86, { dur: 0.05, type: 'sine', vol: 0.045 });
-  },
-  rune(on) {
-    audioTone(on ? 520 : 420, { to: on ? 980 : 640, dur: 0.19, type: 'triangle', vol: 0.042 });
-    audioTone(1320, { to: 1760, dur: 0.14, type: 'sine', vol: 0.016, delay: 0.075 });
-  },
-  gate() {
-    audioTone(170, { to: 280, dur: 0.2, type: 'square', vol: 0.022 });
-  },
-  lift(duration, up) {
-    const base = up ? 180 : 240;
-    [0, 0.25, 0.5, 0.76].forEach((at, index) => {
-      audioTone(
-        base * (up ? 1 + index * 0.11 : 1 - index * 0.08),
-        { dur: Math.min(0.32, duration * 0.28), type: 'triangle', vol: 0.02, delay: at * duration }
-      );
-    });
-  },
-  liftStop() {
-    audioTone(130, { to: 82, dur: 0.14, type: 'square', vol: 0.036 });
-  },
-  portal() {
-    audioTone(500, { to: 900, dur: 0.18, type: 'sine', vol: 0.032 });
-    audioTone(760, { to: 1180, dur: 0.2, type: 'triangle', vol: 0.022, delay: 0.06 });
-  },
-  fall() {
-    audioTone(420, { to: 80, dur: 0.34, type: 'sawtooth', vol: 0.03 });
-  },
-  fail() {
-    audioTone(196, { to: 72, dur: 0.42, type: 'sawtooth', vol: 0.038 });
-    audioTone(148, { to: 58, dur: 0.52, type: 'square', vol: 0.022, delay: 0.08 });
-    audioTone(392, { to: 110, dur: 0.24, type: 'triangle', vol: 0.024, delay: 0.03 });
-  },
-  deny() {
-    audioTone(150, { to: 120, dur: 0.09, type: 'square', vol: 0.022 });
-  },
-  win() {
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-      audioTone(f, { dur: 0.26, type: 'triangle', vol: 0.032, delay: i * 0.1 });
-    });
-  },
-  coin() {
-    audioTone(880, { dur: 0.07, type: 'triangle', vol: 0.03 });
-    audioTone(1320, { dur: 0.11, type: 'triangle', vol: 0.022, delay: 0.055 });
-  }
 };
 
 /* ------------------------------------------------------------
@@ -190,9 +145,10 @@ function releaseMovementInputs() {
    ------------------------------------------------------------ */
 
 const state = {
-  scene: 'title',
-  modal: null,
+  // Set by the app: true only while a level is on screen with no modal open.
+  active: false,
   levelIndex: 0,
+  level: null,
   roomIndex: 0,
   checkpointRoom: 0,
   room: null,
@@ -218,12 +174,7 @@ const state = {
   nestedRooms: {},
   warpArmed: true,
   nestArmed: true,
-  selectAct: 1,
-  camera: { active: false, ratio: 1, displayW: 0, clipW: 0 },
-  clock: 0,
-  runId: 0,
-  lastFrame: 0,
-  helpReturn: null
+  runId: 0
 };
 
 /* ------------------------------------------------------------
@@ -697,8 +648,8 @@ function stepBoxFall(box, dy, room) {
       const tx = Math.round(box.x * T);
       const ty = Math.round(box.y * T);
       spawnBurst(tx / T, ty / T - 0.15, '#f2c987', 8, 0.7, { gravity: -0.15 });
-      Sound.liftStop();
-      if (typeof showToast === 'function') showToast('箱子落稳了');
+      sfx('liftStop');
+      notice('箱子落稳了');
       return true;
     }
     box.y = nextY;
@@ -811,7 +762,7 @@ function refreshBridges() {
 }
 
 function coinGoalForLevel() {
-  return LEVELS[state.levelIndex] ? LEVELS[state.levelIndex].coinGoal || 0 : 0;
+  return state.level ? state.level.coinGoal || 0 : 0;
 }
 
 function coinsCollectedCount() {
@@ -832,7 +783,7 @@ function collectCoins() {
     if (!byBody && !bySoul) continue;
     coin.collected = true;
     state.collectedCoins.add(coin.uid);
-    Sound.coin();
+    sfx('coin');
     spawnBurst(cx, cy, '#ffe486', 12, 1.25, { gravity: -0.25 });
     spawnBurst(cx, cy, '#ffb45e', 5, 0.7, { gravity: 0.1 });
   }
@@ -857,9 +808,8 @@ function isMachineMoving() {
 }
 
 function isInputLockedNow() {
-  return state.scene !== 'game'
+  return !state.active
     || !state.room
-    || state.modal !== null
     || state.completed
     || state.failed
     || state.resetting
@@ -1071,7 +1021,8 @@ function placeRoomState(room, index) {
 
 function loadRoom(index) {
   clearNestedRoomMemory();
-  const level = LEVELS[state.levelIndex];
+  const level = state.level;
+  if (!level) throw new Error('loadRoom: 当前没有已选择的关卡');
   const room = buildRoom(level.rooms[index]);
   const coinPrefix = `${index}:`;
   for (const key of [...state.collectedCoins]) {
@@ -1098,8 +1049,7 @@ function loadRoom(index) {
   }
 
   clearInputs();
-  resizeGameCanvas();
-  requestAnimationFrame(fitStage);
+  emit('layout', { immediate: false });
 }
 
 // Re-entering a nested room restores the room exactly as it was left: opened
@@ -1108,8 +1058,7 @@ function loadRoom(index) {
 function restoreNestedRoom(index, room) {
   placeRoomState(room, index);
   clearInputs();
-  resizeGameCanvas();
-  requestAnimationFrame(fitStage);
+  emit('layout', { immediate: false });
 }
 
 /* ------------------------------------------------------------
@@ -1120,12 +1069,12 @@ function toggleForm() {
   if (isInputLockedNow()) return false;
   if (state.control === 'body') {
     if (!state.body.onGround) {
-      Sound.deny();
+      sfx('deny');
       return false;
     }
     if (isCurrentFloorLit()) {
-      Sound.deny();
-      showToast('阳光直照 · 本层无法使用灵魂，先把箱子推到窗前');
+      sfx('deny');
+      notice('阳光直照 · 本层无法使用灵魂，先把箱子推到窗前');
       return false;
     }
     const body = state.body;
@@ -1137,14 +1086,14 @@ function toggleForm() {
     state.trailTimer = 0;
     state.stats.switches += 1;
     spawnBurst(body.x, body.y - BH * 0.5, '#9bfff6', 11, 1.0, { gravity: -0.1 });
-    Sound.switchOut();
+    sfx('switchOut');
   } else {
     const soul = state.soul;
     if (soul) spawnBurst(soul.x, soul.y, '#b7fffa', 12, 1.1, { gravity: -0.2 });
     state.control = 'body';
     state.stats.switches += 1;
     spawnBurst(state.body.x, state.body.y - BH * 0.5, '#ffe0a0', 8, 0.8, { gravity: -0.1 });
-    Sound.switchIn();
+    sfx('switchIn');
     state.soul = null;
   }
   refreshBridges();
@@ -1176,7 +1125,7 @@ function beginLift(lift, targetUp) {
   lift.rider = rider;
   lift.sparkAcc = 0;
   releaseMovementInputs();
-  Sound.lift(lift.duration, targetUp);
+  sfx('lift', lift.duration, targetUp);
   return true;
 }
 
@@ -1207,7 +1156,7 @@ function beginElevator(elevator, targetIndex) {
   elevator.monsterRiders = monsterRiders;
   elevator.sparkAcc = 0;
   releaseMovementInputs();
-  Sound.lift(elevator.duration, toY < elevator.fromY);
+  sfx('lift', elevator.duration, toY < elevator.fromY);
   return true;
 }
 
@@ -1223,9 +1172,9 @@ function activateLever(lever) {
   if (gate) {
     gate.open = lever.mode === 'oneshot' ? true : lever.state;
     startGateFreeze(GATE_LOCK);
-    Sound.gate();
+    sfx('gate');
   }
-  Sound.lever(lever.state);
+  sfx('lever', lever.state);
   spawnBurst(lever.x + 0.5, lever.y + 0.5, '#ffd695', 9, 0.9, { gravity: 0.15 });
   return true;
 }
@@ -1237,18 +1186,18 @@ function activateOrderSwitch(sw) {
     sw.state = true;
     group.progress = sw.order;
     spawnBurst(sw.x + 0.5, sw.y + 0.5, '#d1fff8', 14, 1.15, { gravity: -0.3 });
-    Sound.rune(true);
+    sfx('rune', true);
     if (group.progress >= group.nodes.length) {
       group.done = true;
       const gate = getGate(group.gate);
       if (gate) {
         gate.open = true;
         startGateFreeze(GATE_LOCK);
-        Sound.gate();
+        sfx('gate');
       }
-      showToast('符阵齐鸣 · 门开了');
+      notice('符阵齐鸣 · 门开了');
     } else {
-      showToast(`符阵已亮 ${group.progress} / ${group.nodes.length}`);
+      notice(`符阵已亮 ${group.progress} / ${group.nodes.length}`);
     }
     return true;
   }
@@ -1258,9 +1207,9 @@ function activateOrderSwitch(sw) {
     if (node) node.state = false;
   }
   group.progress = 0;
-  Sound.deny();
+  sfx('deny');
   spawnBurst(sw.x + 0.5, sw.y + 0.5, '#c3a5ff', 12, 1.1, { gravity: -0.1 });
-  showToast('顺序错乱 · 符阵熄灭');
+  notice('顺序错乱 · 符阵熄灭');
   return true;
 }
 
@@ -1288,7 +1237,7 @@ function activateSoulSwitch(sw) {
   }
   if (gated) {
     startGateFreeze(GATE_LOCK);
-    Sound.gate();
+    sfx('gate');
   }
   if (sw.lift) {
     const lift = getLift(sw.lift);
@@ -1309,12 +1258,12 @@ function activateSoulSwitch(sw) {
     if (gate) {
       gate.open = sw.mode === 'oneshot' ? true : sw.state;
       startGateFreeze(GATE_LOCK);
-      Sound.gate();
+      sfx('gate');
     }
   }
 
   refreshBridges();
-  Sound.rune(sw.state);
+  sfx('rune', sw.state);
   spawnBurst(sw.x + 0.5, sw.y + 0.5, '#bafff9', 13, 1.15, { gravity: -0.25 });
   return true;
 }
@@ -1324,24 +1273,24 @@ function useSkill() {
   if (state.control === 'body') {
     const lever = findLeverNear();
     if (!lever) {
-      Sound.deny();
+      sfx('deny');
       return false;
     }
     return activateLever(lever);
   }
   if (isCurrentFloorLit()) {
-    Sound.deny();
-    showToast('阳光直照 · 本层无法使用灵魂');
+    sfx('deny');
+    notice('阳光直照 · 本层无法使用灵魂');
     return false;
   }
   if (isSoulOutOfRange()) {
-    Sound.deny();
-    showToast('距离过远：只能转形回到肉体');
+    sfx('deny');
+    notice('距离过远：只能转形回到肉体');
     return false;
   }
   const sw = findSoulSwitchNear();
   if (!sw) {
-    Sound.deny();
+    sfx('deny');
     return false;
   }
   return activateSoulSwitch(sw);
@@ -1365,7 +1314,7 @@ function pushBoxBy(box, dx) {
     box.vy = 0;
     box.falling = true;
     state.pushHoldDir = dx > 0 ? 'right' : 'left';
-    showToast('箱子滑进坑里 · 松手后等它落稳');
+    notice('箱子滑进坑里 · 松手后等它落稳');
   }
   refreshAllMonsterBounds(room);
   return true;
@@ -1521,7 +1470,7 @@ function updateLift(lift, dt) {
       state.body.vy = 0;
       state.body.onGround = true;
     }
-    Sound.liftStop();
+    sfx('liftStop');
     spawnBurst(lift.x + lift.w / 2, lift.y + 0.45, '#ffce83', 8, 0.8, { gravity: 0.2 });
   }
 }
@@ -1579,7 +1528,7 @@ function updateElevator(elevator, dt) {
       refreshAllMonsterBounds(state.room);
     }
     elevator.monsterRiders = [];
-    Sound.liftStop();
+    sfx('liftStop');
     spawnBurst(elevator.x + elevator.w / 2, elevator.y + 0.45, '#7cf4e9', 10, 0.85, { gravity: 0.2 });
   }
 }
@@ -1624,8 +1573,8 @@ function checkRoomExit() {
   if (lockedExitNear) {
     if (!state.nearBlockedExit) {
       state.nearBlockedExit = true;
-      Sound.deny();
-      showToast(`门还没有回应 · 还需要 ${Math.max(0, goal - have)} 枚金币`);
+      sfx('deny');
+      notice(`门还没有回应 · 还需要 ${Math.max(0, goal - have)} 枚金币`);
     }
   } else {
     state.nearBlockedExit = false;
@@ -1675,7 +1624,7 @@ function triggerWarp(warp) {
   state.nearBlockedExit = false;
   state.frozenLeft = Math.max(state.frozenLeft, 0.24);
   releaseMovementInputs();
-  Sound.portal();
+  sfx('portal');
   spawnBurst(from.x, from.y, '#c6b6ff', 14, 1.25, { gravity: -0.22 });
   spawnBurst(target.x, target.y, '#a6fff7', 14, 1.25, { gravity: -0.22 });
   return true;
@@ -1708,9 +1657,9 @@ function enterNest(entrance) {
   } else {
     loadRoom(entrance.to);
   }
-  Sound.portal();
+  sfx('portal');
   spawnBurst(state.body.x, state.body.y - BH * 0.5, '#d1bcff', 18, 1.35, { gravity: -0.2 });
-  showToast(`进入嵌套 · ${entrance.label || '内厅'}`);
+  notice(`进入嵌套 · ${entrance.label || '内厅'}`);
   return true;
 }
 
@@ -1770,11 +1719,10 @@ function exitNest() {
   state.particles = [];
   state.runId += 1;
   clearInputs();
-  resizeGameCanvas();
-  fitStage();
-  Sound.portal();
+  emit('layout', { immediate: true });
+  sfx('portal');
   spawnBurst(state.body.x, state.body.y - BH * 0.5, '#d1bcff', 16, 1.2, { gravity: -0.2 });
-  showToast('回到外层');
+  notice('回到外层');
   return true;
 }
 
@@ -1792,12 +1740,12 @@ function updateSpatialTransitions() {
 
 function enterPortal(portal) {
   if (state.resetting || state.completed || state.failed) return;
-  Sound.portal();
+  sfx('portal');
   spawnBurst(portal.x + 0.5, portal.y + 0.5, '#c2a7ff', 20, 1.7, { gravity: -0.2 });
   state.checkpointRoom = portal.to;
   state.roomStack = [];
   loadRoom(portal.to);
-  showToast(`进入 ${portal.label}`);
+  notice(`进入 ${portal.label}`);
 }
 
 function updateMonsters(dt) {
@@ -1842,7 +1790,7 @@ function checkMonsterContact() {
 // Contact with the physical body is fatal. The soul has no hitbox and never
 // calls this check, so it can pass straight through a patrol unharmed.
 function triggerMonsterFail(monster) {
-  if (!monster || state.failed || state.completed || state.resetting || state.scene !== 'game') return false;
+  if (!monster || state.failed || state.completed || state.resetting || !state.active) return false;
   state.failed = true;
   state.failBy = monster.id;
   state.failures += 1;
@@ -1850,9 +1798,9 @@ function triggerMonsterFail(monster) {
   state.target = null;
   releaseMovementInputs();
   clearInputs();
-  Sound.fail();
+  sfx('fail');
   spawnBurst(monster.x, monster.y - MONSTER_H * 0.58, '#ff788d', 22, 1.45, { gravity: -0.22 });
-  showToast(`被${monster.label || '巡逻者'}碰到 · 本关失败，需要重来`);
+  notice(`被${monster.label || '巡逻者'}碰到 · 本关失败，需要重来`);
   const runId = state.runId;
   const failCount = state.failures;
   setTimeout(() => {
@@ -1860,10 +1808,9 @@ function triggerMonsterFail(monster) {
       state.runId === runId
       && state.failed
       && state.failures === failCount
-      && state.scene === 'game'
-      && state.modal === null
+      && state.active
     ) {
-      showFailModal();
+      emit('fail-modal', { monsterId: monster.id });
     }
   }, 420);
   return true;
@@ -1875,8 +1822,8 @@ function banishSoulBySun() {
   state.control = 'body';
   state.soul = null;
   releaseMovementInputs();
-  Sound.switchIn();
-  showToast('阳光照进回廊 · 灵魂被迫回体');
+  sfx('switchIn');
+  notice('阳光照进回廊 · 灵魂被迫回体');
   refreshBridges();
 }
 
@@ -1960,15 +1907,14 @@ function triggerFall() {
   if (state.resetting || state.completed || state.failed) return;
   state.resetting = true;
   releaseMovementInputs();
-  Sound.fall();
-  showToast('坠入回廊深处 · 重试本房间');
+  sfx('fall');
+  notice('坠入回廊深处 · 重试本房间');
   const runId = state.runId;
   const checkpoint = state.checkpointRoom;
   setTimeout(() => {
-    if (state.runId === runId && state.resetting && state.scene === 'game') {
+    if (state.runId === runId && state.resetting) {
       loadRoom(checkpoint);
-      syncUI(true);
-      showToast('已回到房间起点');
+      notice('已回到房间起点');
     }
   }, 520);
 }
@@ -1992,12 +1938,45 @@ function completeLevel() {
       drag: 0.6
     });
   }
-  Sound.win();
-  if (typeof markLevelCompleted === 'function') markLevelCompleted(state.levelIndex);
+  sfx('win');
+  emit('level-complete', { index: state.levelIndex });
   const runId = state.runId;
   setTimeout(() => {
-    if (state.runId === runId && state.completed && state.scene === 'game') {
-      showCompleteModal();
+    if (state.runId === runId && state.completed) {
+      emit('complete-modal', { index: state.levelIndex });
     }
   }, 640);
 }
+
+/* ------------------------------------------------------------
+   Level selection + public API
+   ------------------------------------------------------------ */
+
+// Levels are plain data. The app selects one before loadRoom() and
+// the engine never needs to know where the others live.
+function setLevel(level, index) {
+  state.level = level || null;
+  state.levelIndex = Math.max(0, Number(index) || 0);
+}
+
+Soulbound.engine = {
+  // tuning
+  T, RANGE, BW, BH, BODY_SPEED, SOUL_SPEED, GRAVITY, SOUL_INTERACT, BODY_INTERACT,
+  COIN_RADIUS, GATE_LOCK, EXIT_RADIUS, PORTAL_RADIUS, WARP_RADIUS, NEST_RADIUS,
+  MONSTER_W, MONSTER_H, PORTAL_GUARD, BOX_W, BOX_H, BOX_GRAVITY, BOX_MAX_FALL,
+  WINDOW_BLOCK_COVERAGE,
+  // pure helpers used by the view
+  TAU, clamp, lerp, easeInOut, pad2, formatTime, distance, escapeHtml, hash2, mulberry32,
+  // input intents (owned by the app, consumed by the engine)
+  KEY_TO_DIR, input, DIRECTIONS, isDirDown, clearInputs,
+  // runtime state + event bridge
+  state, on, setLevel,
+  // room queries and simulation steps
+  findIn, getGate, getLift, getLever, getSoulSwitch, getBridge, getPlate, getElevator,
+  refreshMonsterBounds, refreshAllMonsterBounds, monsterOnElevatorAt, nearestMonsterDistance,
+  boxSupportedAt, windowFloorOf, windowBlocker, floorLightInfo, isCurrentFloorLit,
+  bodyCenter, bodyOnPlate, refreshBridges, coinGoalForLevel, coinsCollectedCount,
+  isSoulOutOfRange, isMachineMoving, isInputLockedNow, switchTargetPoint, isSoulSwitchDead,
+  findLeverNear, findSoulSwitchNear, loadRoom, toggleForm, useSkill, updateGame, updateVisualsOnly
+};
+})(window.Soulbound = window.Soulbound || {});

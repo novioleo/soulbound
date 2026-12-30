@@ -1,0 +1,179 @@
+{
+  "id": "23",
+  "act": 4,
+  "name": "门内暗窗",
+  "coinGoal": 4,
+  "blurb": "嵌套内厅先要熄窗、排双序，才能借归门魂印打开外层出口。",
+  "rooms": [
+    {
+      "label": "暗窗外厅",
+      "map": [
+        "############################",
+        "#..........................#",
+        "#..........................#",
+        "#..........................#",
+        "#..........................#",
+        "#.H.....V.D.......N.....DE.#",
+        "############################",
+        "############################"
+      ],
+      "start": {
+        "x": 2,
+        "y": 5
+      },
+      "exits": [
+        {
+          "x": 25,
+          "y": 5
+        }
+      ],
+      "gates": [
+        {
+          "id": "gate-entry",
+          "x": 10,
+          "y": 5,
+          "open": false,
+          "kind": "body"
+        },
+        {
+          "id": "gate-exit",
+          "x": 24,
+          "y": 5,
+          "open": false,
+          "kind": "soul"
+        }
+      ],
+      "levers": [
+        {
+          "id": "lever-entry",
+          "x": 8,
+          "y": 5,
+          "mode": "toggle",
+          "state": false,
+          "gate": "gate-entry",
+          "label": "内厅闸拉杆"
+        }
+      ],
+      "nestEntrances": [
+        {
+          "x": 18,
+          "y": 5,
+          "to": 1,
+          "label": "暗窗内厅"
+        }
+      ],
+      "coins": [
+        {
+          "x": 4,
+          "y": 5
+        },
+        {
+          "x": 14,
+          "y": 5
+        },
+        {
+          "x": 21,
+          "y": 5
+        }
+      ]
+    },
+    {
+      "label": "暗窗内厅",
+      "nested": true,
+      "map": [
+        "####################",
+        "#..................#",
+        "#..................#",
+        "#.S....O...........#",
+        "#..................#",
+        "#.....O..W.........#",
+        "#X.DH..............#",
+        "####################",
+        "####################"
+      ],
+      "start": {
+        "x": 4,
+        "y": 6
+      },
+      "nestExits": [
+        {
+          "x": 1,
+          "y": 6
+        }
+      ],
+      "gates": [
+        {
+          "id": "gate-inner",
+          "x": 3,
+          "y": 6,
+          "open": false,
+          "kind": "soul"
+        }
+      ],
+      "boxes": [
+        {
+          "id": "crate-1",
+          "x": 6.5,
+          "y": 7
+        }
+      ],
+      "windows": [
+        {
+          "id": "window-1",
+          "x": 9,
+          "y": 5
+        }
+      ],
+      "soulSwitches": [
+        {
+          "id": "inner-I",
+          "x": 6,
+          "y": 5,
+          "mode": "toggle",
+          "state": false,
+          "orderGroup": "inner-seq",
+          "order": 1,
+          "label": "内厅·Ⅰ序魂印"
+        },
+        {
+          "id": "inner-II",
+          "x": 7,
+          "y": 3,
+          "mode": "toggle",
+          "state": false,
+          "orderGroup": "inner-seq",
+          "order": 2,
+          "label": "内厅·Ⅱ序魂印"
+        },
+        {
+          "id": "core",
+          "x": 2,
+          "y": 3,
+          "mode": "oneshot",
+          "state": false,
+          "parentGate": "gate-exit",
+          "label": "归门魂印"
+        }
+      ],
+      "orderGroups": {
+        "inner-seq": {
+          "gate": "gate-inner",
+          "nodes": [
+            "inner-I",
+            "inner-II"
+          ]
+        }
+      },
+      "coins": [
+        {
+          "x": 5,
+          "y": 6
+        },
+        {
+          "x": 13,
+          "y": 6
+        }
+      ]
+    }
+  ]
+}
