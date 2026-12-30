@@ -297,11 +297,36 @@ async function testLevel9() {
   assert.equal(gate(s, 'gate-entry').open, true, 'outer switch state preserved');
   assert.equal(gate(s, 'gate-exit').open, true, 'inner core opened outer exit gate');
   assert.ok(s.coinsCollected >= s.coinGoal, 'inner coins survive the return');
+  assert.ok(s.body.x > 16.5, 'coming out of the nest lands on the right side of the doorway');
   logCoins(s, 'returned to outer');
+
+  // Re-entering the nested hall must keep its state: coins already picked are
+  // still gone and the gates/seals stay as they were left.
+  s = await walkUntil('KeyA', (x) => x.roomIndex === 1, 're-enter nested hall from the right');
+  assert.equal(s.roomStackDepth, 1);
+  assert.equal(s.body.x, 8.5, 're-entry starts at the inner start point');
+  assert.equal(s.coins.filter((c) => c.collected).length, 3, 'inner coins stay collected on re-entry');
+  assert.equal(s.coinsCollected, 5, 're-entry does not change the coin count');
+  assert.equal(gate(s, 'gate-inner').open, true, 'inner gate stays open on re-entry');
+  assert.equal(sw(s, 'rune-inner').state, true, 'inner rune stays lit on re-entry');
+  assert.equal(sw(s, 'core').state, true, 'core seal stays lit on re-entry');
+  logCoins(s, 're-entered nested hall');
+
+  // This time the body walked into the doorway from the right: the return
+  // door drops it on the left side. Walking right through the doorway leads
+  // through the inner hall and back out on the right side.
+  s = await driveBodyTo(2.5, 0.15, 9000);
+  assert.equal(s.roomIndex, 0, 'returned to outer a second time');
+  assert.ok(s.body.x < 16.5, 'entering from the right exits on the left side');
+  await walkUntil('KeyD', (x) => x.roomIndex === 1, 'walk right into the doorway');
+  s = await driveBodyTo(2.5, 0.15, 9000);
+  assert.equal(s.roomIndex, 0);
+  assert.ok(s.body.x > 16.5, 'left-side entry exits on the right side');
+  assert.equal(s.coinsCollected, 5, 'coin count survives repeated nesting');
   s = await driveBodyTo(22.5, 0.25, 5500);
   assert.ok(s.completed, 'level 9 completed');
   await waitCompleteModal();
-  console.log('  ✓ 外层→嵌套内厅→归门魂印打开外层闸门→回到外层通过');
+  console.log('  ✓ 外层→嵌套内厅→归门魂印→回到外层右侧→重进金币仍已拾取→通过');
 }
 
 async function testLevel10() {

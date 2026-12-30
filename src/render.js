@@ -130,13 +130,113 @@ function initArt() {
     soulFrames.push(canvas);
   }
 
+  // The patrol warden: a hooded lantern-bearer in plum and ember red. Two
+  // frames give it a deliberate, stalking gait; its lantern is drawn into the
+  // sprite so the facing direction reads clearly at game scale.
+  const monsterFrames = [];
+  for (let frame = 0; frame < 2; frame += 1) {
+    const canvas = makeCanvas(20, 26);
+    const g = canvas.getContext('2d');
+    const R = (x, y, w, h, color) => {
+      g.fillStyle = color;
+      g.fillRect(x, y, w, h);
+    };
+    const bob = frame;
+    const outline = '#120b21';
+    const cloak = '#382348';
+    const mid = '#5a3360';
+    const hi = '#845075';
+    const deep = '#251637';
+    const face = '#130b20';
+    const bone = '#d9c0a7';
+    const boneDark = '#8d7087';
+    const eye = '#ff596c';
+    const ember = '#ffd58a';
+
+    // Horns sit behind the hood.
+    R(4, 1 + bob, 2, 2, bone);
+    R(4, 3 + bob, 2, 3, boneDark);
+    R(5, 5 + bob, 2, 2, bone);
+    R(14, 1 + bob, 2, 2, bone);
+    R(14, 3 + bob, 2, 3, boneDark);
+    R(13, 5 + bob, 2, 2, bone);
+
+    // Hood, face opening and cloak silhouette.
+    R(7, 3 + bob, 6, 3, outline);
+    R(5, 5 + bob, 10, 4, outline);
+    R(3, 8 + bob, 14, 6, outline);
+    R(4, 13 + bob, 12, 6, outline);
+    R(5, 18, 10, 5, outline);
+    R(7, 4 + bob, 6, 2, cloak);
+    R(5, 6 + bob, 10, 4, cloak);
+    R(4, 9 + bob, 12, 6, cloak);
+    R(5, 14 + bob, 10, 5, cloak);
+    R(6, 19, 8, 4, cloak);
+
+    // Plum highlights and deep folds.
+    R(6, 6 + bob, 2, 4, mid);
+    R(5, 11 + bob, 2, 5, mid);
+    R(7, 20, 2, 2, mid);
+    R(9, 13 + bob, 1, 5, deep);
+    R(11, 14 + bob, 1, 5, deep);
+    R(12, 6 + bob, 2, 3, hi);
+    R(13, 12 + bob, 2, 2, mid);
+
+    // The recessed hood and two ember-lit eyes.
+    R(6, 8 + bob, 8, 5, face);
+    R(7, 7 + bob, 6, 1, face);
+    R(7, 10 + bob, 2, 2, eye);
+    R(11, 10 + bob, 2, 2, eye);
+    R(7, 9 + bob, 2, 1, outline);
+    R(11, 9 + bob, 2, 1, outline);
+    R(8, 11 + bob, 1, 1, ember);
+    R(11, 11 + bob, 1, 1, ember);
+    R(9, 12 + bob, 2, 1, '#562039');
+
+    // Left arm and hand.
+    R(3, 13 + bob, 2, 6, outline);
+    R(4, 14 + bob, 2, 5, cloak);
+    R(2, 18 + bob, 2, 2, boneDark);
+
+    // Lantern chain, arm, cage and flame on the leading side.
+    const ly = bob ? 1 : 0;
+    R(15, 12 + ly, 1, 4, boneDark);
+    R(15, 14 + ly, 2, 3, outline);
+    R(16, 15 + ly, 2, 5, mid);
+    R(15, 16 + ly, 4, 2, '#6b3c3e');
+    R(16, 16 + ly, 3, 5, outline);
+    R(16, 17 + ly, 2, 3, ember);
+    R(17, 17 + ly, 1, 2, eye);
+    R(15, 21 + ly, 4, 1, boneDark);
+    R(17, 15 + ly, 1, 1, bone);
+
+    // Chain belt, gem and ragged hem.
+    R(5, 17 + bob, 10, 1, boneDark);
+    R(9, 17 + bob, 2, 2, eye);
+    R(10, 17 + bob, 1, 1, ember);
+    R(5 + frame, 22, 2, 2, outline);
+    R(9, 22, 2, 3, outline);
+    R(13 - frame, 21, 2, 3, outline);
+    R(6 + frame, 22, 1, 1, mid);
+    R(13 - frame, 21, 1, 2, mid);
+
+    // Boots.
+    R(6 + frame, 23, 4, 3, outline);
+    R(12 - frame, 22 + (frame ? 1 : 0), 3, 4 - (frame ? 1 : 0), outline);
+    R(7 + frame, 24, 2, 1, '#4a2e55');
+    R(12 - frame, 24, 2, 1, '#4a2e55');
+
+    monsterFrames.push(canvas);
+  }
+
   sprites = {
     human: {
       idle: spriteFromRows(humanIdle, humanPalette),
       walk: spriteFromRows(humanWalk, humanPalette),
       dormant: spriteFromRows(humanDormant, humanPalette)
     },
-    soul: soulFrames
+    soul: soulFrames,
+    monster: monsterFrames
   };
 }
 
@@ -795,6 +895,334 @@ function drawElevators(ctx, room, clock) {
   }
 }
 
+function drawSunlight(ctx, room, clock) {
+  if (!room.windows || !room.windows.length) return;
+  const w = room.w * T;
+  const floors = [...new Set(room.windows.map((window) => windowFloorOf(window)))];
+  for (const floorY of floors) {
+    const info = floorLightInfo(room, floorY);
+    if (!info.lit) continue;
+    const top = Math.max(0, (floorY - 3) * T);
+    const bottom = floorY * T;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, top, w, bottom - top);
+    ctx.clip();
+    const wash = ctx.createLinearGradient(0, top, 0, bottom);
+    wash.addColorStop(0, 'rgba(255, 204, 116, 0.035)');
+    wash.addColorStop(0.62, 'rgba(255, 208, 124, 0.105)');
+    wash.addColorStop(1, 'rgba(255, 218, 143, 0.2)');
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, top, w, bottom - top);
+
+    for (const window of info.windows) {
+      if (window.blocked) continue;
+      const wx = (window.x + 0.5) * T;
+      const wy = (window.y + 0.5) * T;
+      for (const dir of [-1, 1]) {
+        for (let beam = 0; beam < 3; beam += 1) {
+          const offset = beam * 17;
+          ctx.fillStyle = `rgba(255, 218, 136, ${0.046 - beam * 0.009})`;
+          ctx.beginPath();
+          ctx.moveTo(wx + dir * (10 + offset), wy + 3);
+          ctx.lineTo(wx + dir * (25 + offset), wy + 9);
+          ctx.lineTo(wx + dir * (w * 0.56 + 40 + offset), bottom + 12 + beam * 9);
+          ctx.lineTo(wx + dir * (w * 0.56 + 4 + offset), bottom + 18 + beam * 9);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      // Drifting sun motes make the lit layer readable even when standing still.
+      for (let i = 0; i < 15; i += 1) {
+        const mx = ((hash2(window.x * 17 + i, floorY * 31 + i) * room.w + clock * (0.08 + (i % 3) * 0.03)) % room.w) * T;
+        const my = top + 8 + ((hash2(i * 23 + 5, floorY * 13 + i) * (bottom - top - 12) + Math.sin(clock * 1.4 + i) * 3 + 200) % Math.max(12, bottom - top - 12));
+        ctx.globalAlpha = 0.28 + 0.25 * (0.5 + 0.5 * Math.sin(clock * 2.2 + i * 1.7));
+        ctx.fillStyle = i % 3 === 0 ? '#fff5cd' : '#ffd183';
+        ctx.fillRect(Math.round(mx), Math.round(my), i % 4 === 0 ? 2 : 1, 1);
+      }
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+
+  // Square 1x1 windows; an unblocked one shines, a blocked one shows dim glass
+  // behind the crate that is drawn later over it.
+  for (const window of room.windows) {
+    const blocked = !!windowBlocker(window, room);
+    const px = window.x * T;
+    const py = window.y * T;
+    const cx = px + T / 2;
+    const cy = py + T / 2;
+    if (!blocked) {
+      const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 37);
+      glow.addColorStop(0, 'rgba(255, 228, 157, 0.5)');
+      glow.addColorStop(0.5, 'rgba(255, 190, 103, 0.16)');
+      glow.addColorStop(1, 'rgba(255, 190, 103, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(px - 28, py - 28, T + 56, T + 56);
+    }
+    fillPx(ctx, px, py, T, T, blocked ? '#161326' : '#5c3f34');
+    fillPx(ctx, px + 1, py + 1, T - 2, T - 2, blocked ? '#6f6880' : '#ffe6a3');
+    fillPx(ctx, px + 3, py + 3, T - 6, T - 6, blocked ? '#2c3852' : '#f5c36f');
+    if (!blocked) {
+      fillPx(ctx, px + 4, py + 4, T - 8, 2, '#fff4c9');
+      fillPx(ctx, px + 4, py + 4, 2, T - 8, '#fff4c9');
+      fillPx(ctx, px + T - 7, py + 7, 3, T - 10, '#d58a4d');
+      drawPixelDiamond(ctx, cx, cy, 5, '#fff3c4');
+      drawPixelDiamond(ctx, cx, cy, 2, '#ffb65e');
+      for (let i = 0; i < 4; i += 1) {
+        const angle = clock * 0.7 + i * Math.PI / 2;
+        ctx.fillStyle = '#ffe5a4';
+        ctx.fillRect(Math.round(cx + Math.cos(angle) * 9), Math.round(cy + Math.sin(angle) * 9), 1, 1);
+      }
+    } else {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(142, 159, 190, 0.6)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 3; i += 1) {
+        ctx.beginPath();
+        ctx.moveTo(px + 5, py + 8 + i * 5);
+        ctx.lineTo(px + T - 5, py + 14 + i * 4);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // Cross-shaped square framing.
+    fillPx(ctx, Math.round(cx) - 1, py + 1, 2, T - 2, blocked ? '#393248' : '#81543a');
+    fillPx(ctx, px + 1, Math.round(cy) - 1, T - 2, 2, blocked ? '#393248' : '#81543a');
+    fillPx(ctx, px, py, 2, 2, '#22192b');
+    fillPx(ctx, px + T - 2, py, 2, 2, '#22192b');
+    fillPx(ctx, px, py + T - 2, 2, 2, '#22192b');
+    fillPx(ctx, px + T - 2, py + T - 2, 2, 2, '#22192b');
+  }
+}
+
+function drawBoxes(ctx, room, clock) {
+  if (!room.boxes || !room.boxes.length) return;
+  for (const box of room.boxes) {
+    if (box.gone) continue;
+    const px = Math.round((box.x - BOX_W / 2) * T);
+    const py = Math.round((box.y - BOX_H) * T);
+    const pw = Math.round(BOX_W * T);
+    const ph = Math.round(BOX_H * T);
+    const mid = Math.round(px + pw / 2);
+    // Drop shadow under the full two-tile crate.
+    ctx.fillStyle = 'rgba(2, 2, 12, 0.34)';
+    ctx.fillRect(px + 1, py + ph - 2, pw - 2, 3);
+    // Dark outline, wood body, brighter left face and shaded right face.
+    fillPx(ctx, px, py, pw, ph, '#0f0a1c');
+    fillPx(ctx, px + 1, py + 1, pw - 2, ph - 2, '#4f3338');
+    fillPx(ctx, px + 2, py + 2, pw - 4, ph - 4, '#8f5e3f');
+    fillPx(ctx, px + 2, py + 7, 3, ph - 14, '#d1a269');
+    fillPx(ctx, px + pw - 5, py + 8, 3, ph - 16, '#492f32');
+    fillPx(ctx, px + 4, py + 6, pw - 8, 2, '#c79562');
+    // Top and bottom iron bands.
+    fillPx(ctx, px + 1, py + 1, pw - 2, 5, '#302833');
+    fillPx(ctx, px + 1, py + ph - 6, pw - 2, 5, '#302833');
+    fillPx(ctx, px + 3, py + 2, pw - 6, 1, '#b8a78d');
+    fillPx(ctx, px + 3, py + ph - 5, pw - 6, 1, '#7e6c6b');
+    // Two plank seams split the tall cuboid into stacked wooden sections.
+    const seam1 = py + Math.round(ph * 0.36);
+    const seam2 = py + Math.round(ph * 0.69);
+    fillPx(ctx, px + 3, seam1, pw - 6, 1, '#4e3230');
+    fillPx(ctx, px + 3, seam2, pw - 6, 1, '#4e3230');
+    fillPx(ctx, px + 4, seam1 + 1, pw - 8, 1, 'rgba(236, 190, 130, 0.34)');
+    // Iron corner plates and rivets.
+    for (const [cx, cy] of [
+      [px + 3, py + 6], [px + pw - 9, py + 6],
+      [px + 3, py + ph - 12], [px + pw - 9, py + ph - 12]
+    ]) {
+      fillPx(ctx, cx, cy, 6, 6, '#3a2e37');
+      fillPx(ctx, cx + 1, cy + 1, 4, 4, '#967b65');
+      fillPx(ctx, cx + 2, cy + 2, 1, 1, '#ead3a1');
+    }
+    // Centre iron strap with a brass diamond.
+    fillPx(ctx, mid - 2, py + 7, 4, ph - 14, '#34272f');
+    fillPx(ctx, mid - 1, py + 7, 1, ph - 14, '#73595a');
+    drawPixelDiamond(ctx, mid, py + ph / 2, 7, '#201526');
+    drawPixelDiamond(ctx, mid, py + ph / 2, 5, '#e8b572');
+    drawPixelDiamond(ctx, mid, py + ph / 2, 2, '#5e3b2f');
+    // Little glint as the body shoves the crate sideways.
+    if (box.pushed > 0 && !box.falling) {
+      const glint = 0.28 + 0.22 * Math.sin(clock * 4 + box.x);
+      ctx.globalAlpha = glint;
+      fillPx(ctx, px + 5, py + 10, 1, 4, '#ffe8b4');
+      fillPx(ctx, px + 4, py + 11, 3, 1, '#ffe8b4');
+      ctx.globalAlpha = 1;
+    }
+    if (box.falling) {
+      ctx.fillStyle = 'rgba(255, 221, 166, 0.48)';
+      for (let i = 0; i < 3; i += 1) {
+        const fx = px + 6 + i * 7;
+        const fy = py + ph + 3 + Math.round((clock * 34 + i * 7) % 8);
+        fillPx(ctx, fx, fy, 1, 3, 'rgba(255, 221, 166, 0.48)');
+      }
+    }
+  }
+}
+
+function drawMonsterZones(ctx, room, clock) {
+  if (!room.monsters || !room.monsters.length) return;
+  for (const monster of room.monsters) {
+    const y = monster.y * T;
+    const left = monster.patrolMin * T;
+    const right = monster.patrolMax * T;
+    const guarded = monster.guardedPortals && monster.guardedPortals.length > 0;
+    const boxed = monster.blockedByBoxes && monster.blockedByBoxes.length > 0;
+    const zoneColor = guarded ? '255, 184, 121' : boxed ? '255, 170, 115' : '255, 105, 124';
+
+    ctx.save();
+    // A soft warning stain on the floor inside the legal patrol interval.
+    const wash = ctx.createLinearGradient(0, y - 24, 0, y);
+    wash.addColorStop(0, `rgba(${zoneColor}, 0)`);
+    wash.addColorStop(1, `rgba(${zoneColor}, 0.09)`);
+    ctx.fillStyle = wash;
+    ctx.fillRect(left, y - 24, Math.max(2, right - left), 23);
+
+    // Portal guard arcs: drawn at the actual 3.5-tile radius around each warp
+    // on this floor, so the turn-back line is shown rather than just implied.
+    if (guarded) {
+      for (const guard of monster.guardedPortals) {
+        const pcx = (guard.x + 0.5) * T;
+        const pcy = (guard.y + 0.5) * T;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 190, 130, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 5]);
+        ctx.lineDashOffset = -clock * 7;
+        ctx.beginPath();
+        // Only the slice inside this corridor is drawn; otherwise the guard
+        // radius would paint a large circle through the floor below.
+        ctx.rect(0, y - T, room.w * T, T);
+        ctx.clip();
+        ctx.beginPath();
+        ctx.arc(pcx, pcy, PORTAL_GUARD * T, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Boundary rail, end posts and inward-pointing teeth.
+    ctx.strokeStyle = `rgba(${zoneColor}, 0.62)`;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 4]);
+    ctx.lineDashOffset = -clock * 9;
+    ctx.beginPath();
+    ctx.moveTo(left, y - 4);
+    ctx.lineTo(right, y - 4);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (const [px, inward] of [[left, 1], [right, -1]]) {
+      const rx = Math.round(px);
+      ctx.fillStyle = '#160d22';
+      ctx.fillRect(rx - 2, y - 31, 4, 31);
+      ctx.fillStyle = `rgba(${zoneColor}, 0.88)`;
+      ctx.fillRect(rx - 1, y - 28, 2, 24);
+      ctx.fillRect(rx - 2, y - 32, 4, 2);
+      drawPixelDiamond(ctx, rx, y - 36, 4, `rgba(${zoneColor}, 0.95)`);
+      drawPixelDiamond(ctx, rx, y - 36, 2, '#1b1028');
+      // little triangular teeth facing into the patrol interval
+      ctx.fillStyle = `rgba(${zoneColor}, 0.72)`;
+      ctx.fillRect(rx + inward * 3, y - 8, 2, 2);
+      ctx.fillRect(rx + inward * 5, y - 9, 3, 2);
+      ctx.fillRect(rx + inward * 8, y - 10, 2, 2);
+    }
+
+    // Tiny caption in the game canvas' own pixel scale.
+    const label = guarded ? '镜门折返线' : boxed ? '箱前折返 · 巡逻边界' : '巡逻边界';
+    ctx.font = '700 8px "Microsoft YaHei", "PingFang SC", sans-serif';
+    const textW = ctx.measureText(label).width;
+    const mid = (left + right) / 2;
+    const labelY = Math.max(8, Math.round(y - 51));
+    const labelW = textW + 10;
+    const labelCandidates = [
+      mid - labelW / 2,
+      left - labelW - 6,
+      right + 7,
+      6
+    ];
+    const coinNearLabel = (lx) => room.coins.some((coin) => {
+      if (coin.collected) return false;
+      const cx = (coin.x + 0.5) * T;
+      const cy = (coin.y + 0.5) * T;
+      return cx + 11 > lx && cx - 11 < lx + labelW && cy + 11 > labelY && cy - 11 < labelY + 13;
+    });
+    let labelX = clamp(mid - labelW / 2, 6, room.w * T - labelW - 6);
+    for (const candidate of labelCandidates) {
+      const clamped = clamp(candidate, 6, room.w * T - labelW - 6);
+      if (!coinNearLabel(clamped)) {
+        labelX = clamped;
+        break;
+      }
+    }
+    labelX = Math.round(labelX);
+    ctx.fillStyle = 'rgba(10, 7, 22, 0.72)';
+    ctx.fillRect(labelX, labelY, labelW, 12);
+    ctx.fillStyle = `rgba(${zoneColor}, 0.95)`;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, labelX + 5, labelY + 6.5);
+    ctx.restore();
+  }
+}
+
+function drawMonsters(ctx, room, clock) {
+  if (!room.monsters || !room.monsters.length || !sprites) return;
+  for (const monster of room.monsters) {
+    const cx = Math.round(monster.x * T);
+    const feet = Math.round(monster.y * T);
+    const heartY = feet - 13;
+    const glow = ctx.createRadialGradient(cx, heartY, 2, cx, heartY, 44);
+    glow.addColorStop(0, 'rgba(255, 88, 112, 0.22)');
+    glow.addColorStop(0.5, 'rgba(185, 47, 99, 0.09)');
+    glow.addColorStop(1, 'rgba(185, 47, 99, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(cx - 46, heartY - 46, 92, 92);
+
+    // Grounding shadow.
+    ctx.fillStyle = 'rgba(3, 2, 12, 0.4)';
+    ctx.fillRect(cx - 11, feet - 2, 22, 2);
+
+    // Lantern ember motes trailing below the sprite.
+    for (let i = 0; i < 2; i += 1) {
+      const emberX = cx + 7 + Math.sin(clock * 2.1 + i * 2.6 + monster.x) * 4;
+      const emberY = feet - 9 - ((clock * 7 + i * 8) % 16);
+      ctx.globalAlpha = 0.28 + 0.3 * (0.5 + 0.5 * Math.sin(clock * 5 + i));
+      ctx.fillStyle = i ? '#ff8a78' : '#ffd088';
+      ctx.fillRect(Math.round(emberX), Math.round(emberY), i ? 1 : 2, i ? 2 : 1);
+    }
+    ctx.globalAlpha = 1;
+
+    const frame = Math.floor(clock * 5.2 + monster.x * 0.37) % 2;
+    ctx.save();
+    ctx.translate(cx, feet);
+    if (monster.dir < 0) ctx.scale(-1, 1);
+    ctx.drawImage(sprites.monster[frame], -10, -26);
+    ctx.restore();
+
+    // A turn is a readable "tell": a small ember diamond pops over the hood.
+    if (monster.turnPulse > 0.05) {
+      const pulseY = feet - 37 - Math.round(monster.turnPulse * 3);
+      ctx.globalAlpha = Math.min(1, monster.turnPulse * 1.4);
+      drawPixelDiamond(ctx, cx, pulseY, 5, '#ffb171');
+      drawPixelDiamond(ctx, cx, pulseY, 2, '#2a1428');
+      ctx.fillStyle = '#2a1428';
+      ctx.fillRect(cx - 2, pulseY - 1, 1, 3);
+      ctx.fillRect(cx + 1, pulseY - 1, 1, 2);
+      ctx.globalAlpha = 1;
+    }
+
+    if (state.failed && state.failBy === monster.id) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 205, 183, ${0.45 + state.failPulse * 0.5})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, feet - 12, 16 + (1 - state.failPulse) * 10, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
 const WARP_PALETTES = {
   A: { ring: '#bfa4ff', bright: '#78fff2', core: '#2b2c6a' },
   B: { ring: '#ffd28a', bright: '#ff9c82', core: '#633425' },
@@ -1059,6 +1487,8 @@ function renderGame() {
   for (const exit of room.exits) drawExit(ctx, exit, clock, !exitUnlocked);
   for (const portal of room.portals) drawPortal(ctx, portal, clock);
   drawWalls(ctx, room);
+  drawSunlight(ctx, room, clock);
+  drawMonsterZones(ctx, room, clock);
   drawCoins(ctx, room, clock);
   drawBridges(ctx, room);
   drawPlates(ctx, room);
@@ -1069,12 +1499,23 @@ function renderGame() {
   if (state.control === 'soul') drawSoulSwitches(ctx, room, clock);
   drawLifts(ctx, room, clock);
   drawElevators(ctx, room, clock);
+  drawBoxes(ctx, room, clock);
+  drawMonsters(ctx, room, clock);
   if (state.control === 'soul' && state.soul) drawRange(ctx, room, clock);
   if (state.target) drawTargetLink(ctx, state.target, clock);
   drawBody(ctx);
   if (state.control === 'soul' && state.soul) drawSoul(ctx, state.soul);
   drawParticles(ctx);
   drawNestedFrame(ctx, room, clock);
+  if (state.failed) {
+    const pulse = clamp(state.failPulse, 0, 1);
+    const vignette = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.14, w * 0.5, h * 0.5, w * 0.68);
+    vignette.addColorStop(0, 'rgba(90, 8, 33, 0)');
+    vignette.addColorStop(0.7, `rgba(104, 10, 39, ${0.11 + pulse * 0.13})`);
+    vignette.addColorStop(1, `rgba(132, 13, 48, ${0.25 + pulse * 0.25})`);
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, w, h);
+  }
 }
 
 /* ------------------------------------------------------------

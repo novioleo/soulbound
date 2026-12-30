@@ -89,6 +89,14 @@ function getAct(actId) {
   return ACTS.find((act) => act.id === actId) || ACTS[0];
 }
 
+function isTutorialLevel(level) {
+  return !!(level && getAct(actOf(level)).tutorial);
+}
+
+function tutorialLevelsTotal() {
+  return LEVELS.filter(isTutorialLevel).length;
+}
+
 function indexesOfAct(actId) {
   return LEVELS.map((level, index) => index).filter((index) => actOf(LEVELS[index]) === actId);
 }
@@ -104,19 +112,25 @@ function markLevelCompleted(index) {
   updateTitleUI();
 }
 
+function actCountLabel() {
+  const numerals = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+  return ACTS.length >= 2 && ACTS.length <= 10 ? `${numerals[ACTS.length]}幕` : `${ACTS.length} 幕`;
+}
+
 function updateTitleUI() {
   if (!dom.btnPlayText) return;
   const count = completedCount();
   const next = nextPlayableIndex();
+  const actsLabel = actCountLabel();
   if (count === 0) {
     setText(dom.btnPlayText, '开始旅程');
-    setText(dom.titleProgress, `两幕 · 回环 · ${LEVELS.length} 个房间`);
+    setText(dom.titleProgress, `${actsLabel} · 回环 · ${LEVELS.length} 个关卡`);
   } else if (count === LEVELS.length) {
     setText(dom.btnPlayText, '重温回廊');
-    setText(dom.titleProgress, '两幕 · 回环 · 全部房间已完成');
+    setText(dom.titleProgress, `${actsLabel} · 回环 · 全部关卡已完成`);
   } else {
-    setText(dom.btnPlayText, `继续旅程 · 房间 ${pad2(next + 1)}`);
-    setText(dom.titleProgress, `两幕 · 回环 · 已完成 ${count} / ${LEVELS.length}`);
+    setText(dom.btnPlayText, `继续旅程 · 关卡 ${pad2(next + 1)}`);
+    setText(dom.titleProgress, `${actsLabel} · 回环 · 已完成 ${count} / ${LEVELS.length}`);
   }
 }
 
@@ -131,23 +145,24 @@ function renderLevelSelect() {
     const actOpen = indexes.some((index) => index <= progress.unlocked);
     const active = act.id === state.selectAct;
     return `<button class="act-tab${active ? ' is-active' : ''}${actOpen ? '' : ' is-locked'}" type="button" data-act="${act.id}" aria-pressed="${active}">
-      <span class="act-tab-main"><span class="act-tab-label">${act.label}</span><span class="act-tab-name">${act.name}</span></span>
+      <span class="act-tab-main"><span class="act-tab-label">${act.label}</span><span class="act-tab-name">${act.name}</span><span class="act-tab-kind">${act.tutorial ? '教学' : '综合'}</span></span>
       <span class="act-tab-meta">${actDone} / ${indexes.length}${actOpen ? '' : ' · 未解锁'}</span>
     </button>`;
   }).join('');
   const activeAct = getAct(state.selectAct);
   const indexes = indexesOfAct(activeAct.id);
   const actOpen = indexes.some((index) => index <= progress.unlocked);
-  dom.actSummary.innerHTML = `<strong>${activeAct.label} · ${activeAct.name}</strong><span>${escapeHtml(activeAct.blurb)}</span>${actOpen ? '' : '<em>完成上一幕的全部房间后，这一幕才会开启。</em>'}`;
+  dom.actSummary.innerHTML = `<strong>${activeAct.label} · ${activeAct.name}</strong><span class="act-mode">${escapeHtml(activeAct.lesson || (activeAct.tutorial ? '教学' : '综合'))}</span><span>${escapeHtml(activeAct.blurb)}</span>${actOpen ? '' : '<em>完成上一幕的全部关卡后，这一幕才会开启。</em>'}`;
   dom.levelGrid.innerHTML = indexes.map((index) => {
     const level = LEVELS[index];
     const unlocked = index <= progress.unlocked;
     const done = progress.completed[index];
     const nextClass = unlocked && !done && index === next ? ' is-next' : '';
-    const classes = `level-card${done ? ' is-done' : ''}${nextClass}`;
+    const classes = `level-card${isTutorialLevel(level) ? '' : ' is-challenge'}${done ? ' is-done' : ''}${nextClass}`;
     const status = done ? '已完成' : unlocked ? '可以进入' : '尚未解锁';
+    const kind = isTutorialLevel(level) ? '教学' : '综合';
     return `<button class="${classes}" type="button" data-level="${index}" data-number="${level.id}"${unlocked ? '' : ' disabled'}>
-      <span class="level-kicker">ROOM ${level.id} · ${done ? 'CLEARED' : unlocked ? 'OPEN' : 'LOCKED'}</span>
+      <span class="level-kicker">${kind}关 ${level.id} · ${done ? 'CLEARED' : unlocked ? 'OPEN' : 'LOCKED'}</span>
       <h3>${escapeHtml(level.name)}</h3>
       <p>${escapeHtml(level.blurb)}</p>
       <span class="level-status">${status}</span>
@@ -181,9 +196,13 @@ function goTitle() {
   state.scene = 'title';
   state.room = null;
   state.roomStack = [];
+  state.nestedRooms = {};
   state.warpArmed = true;
   state.nestArmed = true;
   state.completed = false;
+  state.failed = false;
+  state.failBy = null;
+  state.failPulse = 0;
   state.resetting = false;
   state.runId += 1;
   dom.stageBanner.hidden = true;
@@ -199,10 +218,14 @@ function goSelect() {
   state.scene = 'select';
   state.room = null;
   state.roomStack = [];
+  state.nestedRooms = {};
   state.warpArmed = true;
   state.nestArmed = true;
   state.selectAct = actOf(LEVELS[nextPlayableIndex()]);
   state.completed = false;
+  state.failed = false;
+  state.failBy = null;
+  state.failPulse = 0;
   state.resetting = false;
   state.runId += 1;
   dom.stageBanner.hidden = true;
@@ -224,10 +247,15 @@ function startLevel(index, options = {}) {
   state.collectedCoins = new Set();
   state.nearBlockedExit = false;
   state.roomStack = [];
+  state.nestedRooms = {};
   state.warpArmed = true;
   state.nestArmed = true;
   state.checkpointRoom = 0;
   state.completed = false;
+  state.failed = false;
+  state.failBy = null;
+  state.failures = 0;
+  state.failPulse = 0;
   state.resetting = false;
   state.modal = null;
   dom.stageBanner.hidden = true;
@@ -348,6 +376,11 @@ function handleOverlayAction(action) {
       startLevel(state.levelIndex + 1);
       break;
     }
+    case 'fail-retry': {
+      hideModal();
+      restartLevel();
+      break;
+    }
     case 'replay-level': {
       hideModal();
       startLevel(state.levelIndex);
@@ -362,92 +395,122 @@ function handleOverlayAction(action) {
   }
 }
 
-function modalControlRow() {
-  return `<div class="control-row" aria-label="键盘操作提示">
-    <span><kbd>←</kbd><kbd>→</kbd> 行走</span>
-    <span><kbd>↑</kbd><kbd>↓</kbd> 灵魂飞行</span>
-    <span><kbd>空格</kbd> 技能</span>
-    <span><kbd>F</kbd> 转形</span>
-    <span><kbd>R</kbd> 重试</span>
+function levelHasPatrol(level) {
+  return !!level && (level.rooms || []).some((room) => Array.isArray(room.monsters) && room.monsters.length > 0);
+}
+
+function patrolThreatHtml(level) {
+  if (!levelHasPatrol(level)) return '';
+  return `<div class="threat-strip" role="note" aria-label="巡逻者规则">
+    <span class="threat-sigil" aria-hidden="true">巡</span>
+    <div class="threat-copy">
+      <strong>巡逻者已入场</strong>
+      <span><b>人形碰到巡逻者 → 本关立即失败，从头重来。</b>灵魂可以安全穿过。巡逻者会在边界折返，能乘电梯，不能进入镜门；遇到同层镜门时，会在门前的折返线处回头。</span>
+    </div>
   </div>`;
 }
 
-function formsHtml() {
-  return `<div class="form-grid">
-    <article class="form-card human">
-      <canvas class="portrait" data-portrait="human" width="140" height="140" aria-label="人形像素画像"></canvas>
-      <div>
-        <h3><span class="form-name">人形</span><span class="form-tag">实体 · 有重量</span></h3>
-        <p><span class="stat-label">被动</span>有重量和碰撞体积，能压住重量机关。</p>
-        <p><span class="stat-label">主动</span>打开 / 关闭实体开关。</p>
-      </div>
-    </article>
-    <article class="form-card soul">
-      <canvas class="portrait" data-portrait="soul" width="140" height="140" aria-label="灵魂像素画像"></canvas>
-      <div>
-        <h3><span class="form-name">灵魂</span><span class="form-tag">虚体 · 可穿墙</span></h3>
-        <p><span class="stat-label">被动</span>以肉体为圆心，在 ${RANGE} 格内上下左右穿行，无视地形。</p>
-        <p><span class="stat-label">主动</span>触碰只有灵魂能见的魂印，打开 / 关闭灵魂开关。</p>
-      </div>
-    </article>
+function levelHasWindows(level) {
+  return !!level && (level.rooms || []).some((room) => Array.isArray(room.windows) && room.windows.length > 0);
+}
+
+function levelHasBoxes(level) {
+  return !!level && (level.rooms || []).some((room) => Array.isArray(room.boxes) && room.boxes.length > 0);
+}
+
+function lightAndBoxThreatHtml(level) {
+  const hasWindows = levelHasWindows(level);
+  const hasBoxes = levelHasBoxes(level);
+  if (!hasWindows && !hasBoxes) return '';
+  const bits = [];
+  if (hasWindows) {
+    bits.push('<b>当层被阳光照亮时，无法转形为灵魂。</b>把两格高的箱子推到方形窗前遮住阳光，这一层才会重新暗下来。');
+  }
+  if (hasBoxes) {
+    bits.push('箱子是<b>两格高的长方体</b>，只能被推动；推离地面会落下，落进坑里会变成桥。巡逻者遇到箱子会折返。');
+  }
+  return `<div class="threat-strip sun-strip" role="note" aria-label="阳光与箱子规则">
+    <span class="threat-sigil" aria-hidden="true">${hasWindows ? '光' : '箱'}</span>
+    <div class="threat-copy">
+      <strong>${hasWindows ? '日光之下，灵魂退场' : '箱落成路'}</strong>
+      <span>${bits.join(' ')}</span>
+    </div>
   </div>`;
 }
 
-function drawPortraits() {
-  if (!sprites) return;
-  dom.overlay.querySelectorAll('canvas[data-portrait]').forEach((canvas) => {
-    const kind = canvas.dataset.portrait;
-    const g = canvas.getContext('2d');
-    g.imageSmoothingEnabled = false;
-    const w = canvas.width;
-    const h = canvas.height;
-    g.clearRect(0, 0, w, h);
-    const grad = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w * 0.62);
-    if (kind === 'human') {
-      grad.addColorStop(0, 'rgba(255, 180, 94, .26)');
-      grad.addColorStop(1, 'rgba(255, 180, 94, 0)');
-    } else {
-      grad.addColorStop(0, 'rgba(99, 241, 228, .25)');
-      grad.addColorStop(1, 'rgba(99, 241, 228, 0)');
-    }
-    g.fillStyle = grad;
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(255, 255, 255, .035)';
-    for (let y = 10; y < h; y += 14) g.fillRect(0, y, w, 1);
-    const sprite = kind === 'human' ? sprites.human.idle : sprites.soul[0];
-    const scale = kind === 'human' ? 4 : 5;
-    const dw = sprite.width * scale;
-    const dh = sprite.height * scale;
-    g.drawImage(sprite, Math.round((w - dw) / 2), Math.round((h - dh) / 2 + 2), dw, dh);
-  });
+function tutorialOpsHtml(level) {
+  const ops = Array.isArray(level.ops) ? level.ops : [];
+  return `<ul class="op-grid" aria-label="本课操作">${ops.map((op) => {
+    const keys = (op.keys || []).map((key) => `<kbd>${escapeHtml(key)}</kbd>`).join('');
+    return `<li><span class="op-keys">${keys}</span><span class="op-text">${escapeHtml(op.text)}</span></li>`;
+  }).join('')}</ul>`;
+}
+
+function tutorialGoalStrip(level) {
+  return `<div class="goal-strip">
+    <span class="coin-ico" aria-hidden="true"></span>
+    <span><b>通关条件</b> · 收集 <b>${level.coinGoal} 枚金币</b>，再由 <b>人形</b> 抵达出口。金币可由人形或灵魂拾取。</span>
+  </div>`;
+}
+
+function challengeGoalStrip(level) {
+  return `<div class="goal-strip challenge-goal">
+    <span class="goal-tag">通关条件</span>
+    <span>收集 <b>${level.coinGoal} 枚金币</b>，并由 <b>人形</b> 抵达出口。</span>
+  </div>`;
 }
 
 function showIntroModal() {
   const level = LEVELS[state.levelIndex];
   const act = getAct(actOf(level));
-  const ideas = level.ideas.map((idea) => `<span class="pill">${escapeHtml(idea)}</span>`).join('');
-  const html = `<div class="modal modal-intro" role="dialog" aria-modal="true" aria-labelledby="introTitle">
-    <div class="modal-head">
-      <span class="modal-label">${act.label} · ${act.name} · 房间 ${level.id}</span>
-      <span class="modal-count">${state.levelIndex + 1} / ${LEVELS.length} · ${escapeHtml(state.room.label)}</span>
-    </div>
-    <h2 id="introTitle">${escapeHtml(level.name)}</h2>
-    <p class="lead">${escapeHtml(level.blurb)}</p>
-    <div class="pill-row">${ideas}</div>
-    <div class="goal-strip">
-      <span class="coin-ico" aria-hidden="true"></span>
-      <span>本关需要 <b>${level.coinGoal} 枚金币</b>，并让 <b>人形</b> 走到出口。金币可由人形或灵魂拾取。</span>
-    </div>
-    ${formsHtml()}
-    <div class="intro-tip"><b>提示</b><span>${escapeHtml(level.tip)}</span></div>
-    ${modalControlRow()}
-    <div class="modal-actions">
-      <button class="btn btn-primary" type="button" data-action="intro-start" data-autofocus>进入关卡 <span aria-hidden="true">→</span></button>
-      <span class="modal-note">Enter 开始 · 触屏可用下方按钮</span>
-    </div>
-  </div>`;
+  const isTutorial = isTutorialLevel(level);
+  let html;
+
+  if (!isTutorial) {
+    // Act IV onward: one sentence, the entry buttons and the clear condition.
+    // Do not add rule cards, tips, control rows or other introduction here.
+    html = `<div class="modal modal-intro modal-brief" data-intro-kind="brief" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+      <div class="modal-head">
+        <span class="modal-label">${act.label} · ${act.name} · 第 ${level.id} 关</span>
+        <span class="modal-count">${state.levelIndex + 1} / ${LEVELS.length}</span>
+      </div>
+      <h2 id="introTitle">${escapeHtml(level.name)}</h2>
+      <p class="lead">${escapeHtml(level.blurb)}</p>
+      ${challengeGoalStrip(level)}
+      <div class="modal-actions">
+        <button class="btn btn-primary" type="button" data-action="intro-start" data-autofocus>进入关卡 <span aria-hidden="true">→</span></button>
+        <button class="btn" type="button" data-action="level-select">返回选关</button>
+      </div>
+    </div>`;
+  } else {
+    const ideas = (level.ideas || []).map((idea) => `<span class="pill">${escapeHtml(idea)}</span>`).join('');
+    const lessonNo = LEVELS.slice(0, state.levelIndex + 1).filter(isTutorialLevel).length;
+    const lessonTotal = tutorialLevelsTotal();
+    html = `<div class="modal modal-intro modal-tutorial" data-intro-kind="tutorial" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+      <div class="modal-head">
+        <span class="modal-label">教学关卡 · ${act.label} · ${act.name} · 房间 ${level.id}</span>
+        <span class="modal-count">教学课 ${pad2(lessonNo)} / ${pad2(lessonTotal)} · ${state.levelIndex + 1} / ${LEVELS.length}</span>
+      </div>
+      <h2 id="introTitle">${escapeHtml(level.name)}</h2>
+      <p class="lead">${escapeHtml(level.blurb)}</p>
+      <div class="lesson-head">
+        <span class="lesson-title">本课操作</span>
+        <span class="lesson-act">${escapeHtml(act.lesson || '教学')} · 先看按键，再进入关卡</span>
+      </div>
+      ${tutorialOpsHtml(level)}
+      <div class="pill-row">${ideas}</div>
+      ${tutorialGoalStrip(level)}
+      ${patrolThreatHtml(level)}
+      ${lightAndBoxThreatHtml(level)}
+      <div class="intro-tip"><b>本课练习</b><span>${escapeHtml(level.tip)}</span></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" type="button" data-action="intro-start" data-autofocus>进入关卡 <span aria-hidden="true">→</span></button>
+        <button class="btn" type="button" data-action="level-select">返回选关</button>
+        <span class="modal-note">Enter 开始 · 触屏可用下方按钮</span>
+      </div>
+    </div>`;
+  }
   showModal('intro', html);
-  drawPortraits();
 }
 
 function legendHelpHtml() {
@@ -457,7 +520,7 @@ function legendHelpHtml() {
       <span class="modal-count">回廊守则</span>
     </div>
     <h2 id="helpTitle">一半留在原地，<br>一半穿过墙去。</h2>
-    <p class="lead">出口只接受合二为一的肉体。灵魂可以离开去办事，但最后要回到身体里。</p>
+    <p class="lead">前三幕是教学关卡：每关开场会列出本课操作、机关与练习。第四幕起的综合关只显示一句描述、进入按钮和通关条件。出口只接受合二为一的肉体，灵魂最后要回到身体里。</p>
     <div class="help-sections">
       <div class="help-block gold">
         <h3>金币与出口</h3>
@@ -485,7 +548,15 @@ function legendHelpHtml() {
       </div>
       <div class="help-block">
         <h3>嵌套与顺序符阵</h3>
-        <p>走进嵌套门会进入内厅。内厅里的归门魂印可以直接打开外层闸门；回到外层时，外层的开关与机关状态都会保留。顺序符阵必须按魂印上方金点的数量从少到多依次触发，碰错一次，全部序印都会熄灭并从头开始。</p>
+        <p>走进嵌套门会进入内厅。内厅里的归门魂印可以直接打开外层闸门；回到外层时，外层的开关与机关状态都会保留，人形会从嵌套门的另一侧出来。重进内厅时，内厅的机关与已拾取的金币也保持原样。顺序符阵必须按魂印上方金点的数量从少到多依次触发，碰错一次，全部序印都会熄灭并从头开始。</p>
+      </div>
+      <div class="help-block danger">
+        <h3>巡逻者与返回路线</h3>
+        <p>从巡夜教学关（第三幕）起，巡逻者只在标出的红线边界内往返。人形与它接触会立即失败，必须从本关起点重来；灵魂可以安全穿过。巡逻者会随脚下的电梯上下，却不能进入镜门：同层镜门会截断它的巡逻范围，让它停在门前的折返线处。后续房间需要原路折回，先想好怎样回来。</p>
+      </div>
+      <div class="help-block sun">
+        <h3>方窗、阳光与箱子</h3>
+        <p>箱子是一个高两格、宽一格的长方体，只能被人形推动，不能被拉动；被推离地面会落下，落进两格深的坑后箱顶与地面齐平，可以当桥走。正方形的窗在一层地板上方两格处：只要该层有一扇窗没被挡住，整层都会被阳光照亮，此时无法转形为灵魂（灵魂若已在外面，会被光逼回肉体）。把箱子推到窗前遮住方形窗，这一层才会暗下来。巡逻者遇到箱子也会折返。</p>
       </div>
     </div>
     <div class="help-keys">
@@ -510,13 +581,14 @@ function openHelp(returnTo) {
 function pauseModalHtml() {
   const level = LEVELS[state.levelIndex];
   const hasRoute = state.checkpointRoom > 0;
+  const lead = isTutorialLevel(level) ? level.tip : level.blurb;
   return `<div class="modal modal-pause" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
     <div class="modal-head">
       <span class="modal-label">暂停</span>
       <span class="modal-count">${escapeHtml(level.name)} · 金币 ${coinsCollectedCount()} / ${coinGoalForLevel()}</span>
     </div>
     <h2 id="pauseTitle">喘口气。</h2>
-    <p class="lead">${escapeHtml(level.tip)}</p>
+    <p class="lead">${escapeHtml(lead)}</p>
     <div class="pause-actions">
       <button class="btn btn-primary" type="button" data-action="resume" data-autofocus>继续游戏 <kbd>Esc</kbd></button>
       <button class="btn" type="button" data-action="retry-room">重试本房间 <kbd>R</kbd></button>
@@ -550,7 +622,7 @@ function showCompleteModal() {
   let lead = `回廊又亮起一盏灯。${escapeHtml(level.name)}，已经通过。`;
   if (!hasNext) {
     lead = allDone
-      ? '两幕回廊全部点亮。电梯、镜门与内厅都已归于安静——谢谢游玩。'
+      ? '四幕回廊全部点亮。教学、镜门、内厅、暗窗与巡逻者的脚步声都已归于安静——谢谢游玩。'
       : '这扇门已经通过。可以回到关卡选择，重新走一条别的路。';
   } else if (nextLevel && actOf(nextLevel) !== actOf(level)) {
     const nextAct = getAct(actOf(nextLevel));
@@ -579,6 +651,26 @@ function showCompleteModal() {
   showModal('complete', html);
 }
 
+function showFailModal() {
+  if (!state.failed || !state.room) return;
+  const monster = state.room.monsters.find((item) => item.id === state.failBy);
+  const label = monster && monster.label ? monster.label : '巡逻者';
+  const act = getAct(actOf(LEVELS[state.levelIndex]));
+  const html = `<div class="modal modal-fail" role="dialog" aria-modal="true" aria-labelledby="failTitle">
+    <div class="fail-crest" aria-hidden="true"><span>!</span></div>
+    <span class="modal-label">${act.label} · ${act.name} · 巡逻者接触</span>
+    <h2 id="failTitle">被${escapeHtml(label)}碰到了。</h2>
+    <p class="lead">实体与巡逻者接触，本关立即失败。灵魂可以安全穿过巡逻者；看清它的折返方向和电梯时机，再走一次。</p>
+    <div class="fail-rule"><b>重来规则</b><span>本关金币、闸门、电梯与巡逻者都会回到起点。失败不会解锁下一关。</span></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" type="button" data-action="fail-retry" data-autofocus>重试本关 <kbd>R</kbd></button>
+      <button class="btn" type="button" data-action="level-select">关卡选择</button>
+    </div>
+    <span class="modal-note">按 R 或 Enter 从本关起点重来</span>
+  </div>`;
+  showModal('failed', html);
+}
+
 /* ------------------------------------------------------------
    Synchronisation of game HUD and control states
    ------------------------------------------------------------ */
@@ -596,7 +688,17 @@ function updateHudTitle() {
 function computeHintText() {
   if (state.modal !== null) return '';
   if (state.completed) return '已抵达终点';
+  if (state.failed) return '实体碰到了巡逻者 · 本关失败，需要从头重来';
+  // Only the first three tutorial acts keep an always-on coaching line.
+  // Act IV onward explains itself through the room, its single-sentence
+  // opener and the HUD goal counter; contextual stage banners still warn.
+  if (!isTutorialLevel(LEVELS[state.levelIndex])) return '';
   if (state.frozenLeft > 0 || isMachineMoving()) return '机关运行中 · 所有操作被锁定';
+  if (isCurrentFloorLit()) {
+    return state.room.boxes.length
+      ? '阳光直照 · 推箱遮住窗子，本层才能使用灵魂'
+      : '阳光直照 · 本层无法使用灵魂';
+  }
   if (state.control === 'soul' && isSoulOutOfRange()) return '距离过远 · 按转形回到肉体';
   if (state.control === 'body' && state.room) {
     const center = bodyCenter();
@@ -612,11 +714,23 @@ function computeHintText() {
     const obj = state.target.obj;
     const label = escapeHtml(obj.label || (state.target.kind === 'lever' ? '实体开关' : '魂印'));
     if (state.control === 'soul') {
+      if (obj.elevator) {
+        const elevator = getElevator(obj.elevator);
+        const hasRider = elevator
+          && !elevator.moving
+          && state.room.monsters.some((monster) => monsterOnElevatorAt(monster, elevator));
+        if (hasRider) return `${label}已触及 · 巡逻者已踏上轿厢，按技能运走`;
+        return `${label}已触及 · 看准巡逻者踏上轿厢再触发`;
+      }
       const verb = obj.orderGroup ? '点亮' : obj.elevator ? '上移电梯' : obj.mode === 'oneshot' ? '触发' : '切换';
       return `${label}已触及 · 按技能${verb}`;
     }
     return `${label}就在身旁 · 按技能`;
   }
+  if (state.pushHoldDir) return '箱子正在落下 · 松开方向键，等它落稳';
+  const hasPatrol = !!(state.room && state.room.monsters.length);
+  if (state.control === 'soul' && hasPatrol) return '灵魂：可安全穿过巡逻者 · 观察折返与电梯时机';
+  if (state.control === 'body' && hasPatrol) return '人形：等巡逻者折返再走 · 实体接触即失败';
   if (state.control === 'soul') return '灵魂：在范围内穿行，寻找发光的魂印';
   if (state.room && state.room.levers.length) return '人形：← → 行走 · 靠近实体开关后按技能';
   return '人形：← → 行走 · 用重量和碰撞解决机关';
@@ -673,11 +787,22 @@ function syncUI() {
 
   let banner = '';
   let warn = false;
-  if (state.modal === null && !state.completed && !state.resetting) {
+  let sun = false;
+  if (state.modal === null && !state.completed && !state.resetting && !state.failed) {
     if (state.frozenLeft > 0 || isMachineMoving()) {
       banner = '机关运行中 · 全部操作被锁定';
+    } else if (form === 'body' && isCurrentFloorLit()) {
+      banner = '阳光直照 · 本层无法使用灵魂';
+      sun = true;
     } else if (form === 'soul' && out) {
       banner = '距离过远 · 只能转形回到肉体';
+      warn = true;
+    } else if (
+      state.room
+      && state.room.monsters.length
+      && nearestMonsterDistance() < 1.15
+    ) {
+      banner = '巡逻者逼近 · 实体接触即失败';
       warn = true;
     }
   }
@@ -685,8 +810,10 @@ function syncUI() {
     if (dom.stageBanner.hidden) dom.stageBanner.hidden = false;
     setText(dom.stageBanner, banner);
     toggleClass(dom.stageBanner, 'is-warn', warn);
+    toggleClass(dom.stageBanner, 'is-sun', sun);
   } else if (!dom.stageBanner.hidden) {
     dom.stageBanner.hidden = true;
+    toggleClass(dom.stageBanner, 'is-sun', false);
   }
   updateCamera();
 }
@@ -773,6 +900,13 @@ function onKeyDown(event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
 
   if (state.scene === 'game') {
+    if (state.failed) {
+      if (!event.repeat && (code === 'KeyR' || (state.modal === 'failed' && code === 'Enter'))) {
+        event.preventDefault();
+        handleOverlayAction('fail-retry');
+      }
+      return;
+    }
     if (state.modal === 'intro') {
       if (code === 'Enter' || code === 'Space') {
         event.preventDefault();
@@ -1000,7 +1134,7 @@ function frame(now) {
   }
 
   if (state.scene === 'game' && state.room) {
-    if (state.modal === null && !state.completed && !state.resetting) {
+    if (state.modal === null && !state.completed && !state.resetting && !state.failed) {
       updateGame(dt);
     } else {
       updateVisualsOnly(dt);
@@ -1025,22 +1159,71 @@ function debugSnapshot() {
     roomIndex: state.roomIndex,
     checkpointRoom: state.checkpointRoom,
     roomStackDepth: state.roomStack.length,
+    nestedRooms: Object.keys(state.nestedRooms).map(Number),
     warpArmed: state.warpArmed,
     nestArmed: state.nestArmed,
     selectAct: state.selectAct,
     control: state.control,
     completed: state.completed,
+    failed: state.failed,
+    failBy: state.failBy,
+    failures: state.failures,
     resetting: state.resetting,
+    portalGuard: PORTAL_GUARD,
+    pushHoldDir: state.pushHoldDir,
     nearBlockedExit: state.nearBlockedExit,
     locked: isInputLockedNow(),
     outOfRange: isSoulOutOfRange(),
     body: b ? { x: +b.x.toFixed(3), y: +b.y.toFixed(3), onGround: b.onGround, moving: b.moving } : null,
     soul: s ? { x: +s.x.toFixed(3), y: +s.y.toFixed(3) } : null,
     target: state.target ? { kind: state.target.kind, id: state.target.obj.id } : null,
-    stats: { time: +state.stats.time.toFixed(2), switches: state.stats.switches },
+    stats: {
+      time: +state.stats.time.toFixed(2),
+      switches: state.stats.switches,
+      monsterRides: state.stats.monsterRides || 0
+    },
     gates: room ? room.gates.map((g) => ({ id: g.id, open: g.open })) : [],
     lifts: room ? room.lifts.map((l) => ({ id: l.id, y: +l.y.toFixed(3), state: l.state, moving: l.moving })) : [],
-    elevators: room ? room.elevators.map((e) => ({ id: e.id, y: +e.y.toFixed(3), index: e.index, targetIndex: e.targetIndex, moving: e.moving, stops: e.stops })) : [],
+    elevators: room ? room.elevators.map((e) => ({
+      id: e.id,
+      y: +e.y.toFixed(3),
+      index: e.index,
+      targetIndex: e.targetIndex,
+      moving: e.moving,
+      stops: e.stops,
+      riders: [...(e.monsterRiders || [])],
+      lastRiders: [...(e.lastMonsterRiders || [])]
+    })) : [],
+    monsters: room && room.monsters ? room.monsters.map((m) => ({
+      id: m.id,
+      label: m.label || '巡逻者',
+      x: +m.x.toFixed(3),
+      y: +m.y.toFixed(3),
+      dir: m.dir,
+      speed: m.speed,
+      minX: m.minX,
+      maxX: m.maxX,
+      patrolMin: +m.patrolMin.toFixed(3),
+      patrolMax: +m.patrolMax.toFixed(3),
+      riding: m.riding,
+      guardedPortals: (m.guardedPortals || []).map((g) => ({ pair: g.pair, x: g.x, y: g.y, minX: g.minX, maxX: g.maxX })),
+      blockedByBoxes: [...(m.blockedByBoxes || [])]
+    })) : [],
+    boxes: room && room.boxes ? room.boxes.map((box) => ({
+      id: box.id,
+      x: +box.x.toFixed(3),
+      y: +box.y.toFixed(3),
+      w: BOX_W,
+      h: BOX_H,
+      falling: box.falling,
+      gone: box.gone,
+      supported: boxSupportedAt(box, box.x, box.y, room),
+      pushed: +(box.pushed || 0).toFixed(2)
+    })) : [],
+    light: room && b ? (() => {
+      const info = floorLightInfo(room, Math.round(b.y));
+      return { floorY: info.floorY, lit: info.lit, soulBanned: isCurrentFloorLit(), windows: info.windows };
+    })() : { floorY: null, lit: false, soulBanned: false, windows: [] },
     bridges: room ? room.bridges.map((br) => ({ id: br.id, pressed: br.pressed, latch: br.latch, extended: br.extended })) : [],
     levers: room ? room.levers.map((l) => ({ id: l.id, state: l.state })) : [],
     soulSwitches: room ? room.soulSwitches.map((sw) => ({ id: sw.id, state: sw.state, dead: isSoulSwitchDead(sw), orderGroup: sw.orderGroup || null, order: sw.order || null })) : [],
@@ -1060,7 +1243,7 @@ function debugSnapshot() {
 
 function setupDebugApi() {
   window.__soulbound = {
-    version: 'qa1',
+    version: 'qa3',
     snapshot: debugSnapshot,
     startLevel: (index, options = {}) => startLevel(index, options),
     skipIntro: () => { if (state.modal === 'intro') handleOverlayAction('intro-start'); },
@@ -1088,7 +1271,42 @@ function setupDebugApi() {
       syncUI();
       return true;
     },
+    setMonsterPosition(id, x, y) {
+      const monster = state.room ? findIn(state.room.monsters, id) : null;
+      if (!monster) return false;
+      monster.riding = null;
+      monster.x = x;
+      if (Number.isFinite(y)) monster.y = y;
+      refreshMonsterBounds(monster, state.room);
+      syncUI();
+      return true;
+    },
+    setMonsterDirection(id, dir) {
+      const monster = state.room ? findIn(state.room.monsters, id) : null;
+      if (!monster) return false;
+      monster.dir = dir < 0 ? -1 : 1;
+      syncUI();
+      return true;
+    },
+    setBoxPosition(id, x, y) {
+      const box = state.room ? findIn(state.room.boxes, id) : null;
+      if (!box) return false;
+      box.x = x;
+      if (Number.isFinite(y)) box.y = y;
+      box.vy = 0;
+      box.falling = !boxSupportedAt(box, box.x, box.y, state.room);
+      refreshAllMonsterBounds(state.room);
+      syncUI();
+      return true;
+    },
     ui: {
+      setMuted(value) {
+        progress.muted = !!value;
+        audioMuted = progress.muted;
+        saveProgress();
+        updateSoundUI();
+        return progress.muted;
+      },
       unlockAll() {
         progress.unlocked = LEVELS.length - 1;
         saveProgress();

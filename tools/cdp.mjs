@@ -39,6 +39,7 @@ export async function launchBrowser(options = {}) {
     '--hide-scrollbars',
     '--force-color-profile=srgb',
     '--autoplay-policy=no-user-gesture-required',
+    '--mute-audio',
     '--allow-file-access-from-files',
     'about:blank',
   ];
@@ -193,6 +194,8 @@ class CdpPage {
     await this.send('Page.navigate', { url });
     await Promise.race([loaded, sleep(12000)]);
     await sleep(120);
+    await this.muteGame();
+    await sleep(35);
   }
 
   async reload() {
@@ -205,6 +208,24 @@ class CdpPage {
     await this.send('Page.reload', { ignoreCache: true });
     await Promise.race([loaded, sleep(12000)]);
     await sleep(150);
+    await this.muteGame();
+    await sleep(35);
+  }
+
+  // QA and test sessions never make a sound: the browser is launched with
+  // --mute-audio, and this flips the game's own mute save setting right after
+  // every load/reload (including migrations that restore a fixture save).
+  async muteGame() {
+    try {
+      return await this.evaluate(`(() => {
+        const game = window.__soulbound;
+        if (!game || !game.ui || typeof game.ui.setMuted !== 'function') return false;
+        game.ui.setMuted(true);
+        return game.snapshot().progress.muted === true;
+      })()`);
+    } catch (_) {
+      return false;
+    }
   }
 
   async evaluate(expression, options = {}) {

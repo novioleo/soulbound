@@ -42,16 +42,26 @@ try {
   console.log('mobile home:', await page.evaluate(`({ w: innerWidth, h: innerHeight, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight })`));
   await page.screenshot(join(root, 'shots', 'mobile-01-title.png'));
 
-  // The act tabs must fit a portrait phone, even before Act II is unlocked.
+  // The act tabs must fit a portrait phone, even before later acts are unlocked.
   await tap('#btnSelect');
   assert.equal((await snap()).scene, 'select');
-  assert.equal(await page.evaluate(`document.querySelectorAll('.act-tab').length`), 2);
+  assert.equal(await page.evaluate(`document.querySelectorAll('.act-tab').length`), 4);
   assert.ok(await page.evaluate(`document.documentElement.scrollWidth <= innerWidth + 1`), 'no horizontal overflow on mobile select');
   await page.screenshot(join(root, 'shots', 'mobile-select-act1.png'));
   await tap('.act-tab[data-act="2"]');
   assert.equal(await page.evaluate(`document.querySelectorAll('.level-card').length`), 5);
   assert.equal(await page.evaluate(`document.querySelectorAll('.level-card:not(:disabled)').length`), 0);
   await page.screenshot(join(root, 'shots', 'mobile-select-act2-locked.png'));
+  await tap('.act-tab[data-act="3"]');
+  assert.equal(await page.evaluate(`document.querySelectorAll('.level-card').length`), 6);
+  assert.equal(await page.evaluate(`document.querySelectorAll('.level-card:not(:disabled)').length`), 0);
+  assert.ok(await page.evaluate(`document.documentElement.scrollWidth <= innerWidth + 1`), 'four act tabs fit a portrait phone');
+  await page.screenshot(join(root, 'shots', 'mobile-select-act3-locked.png'));
+  await tap('.act-tab[data-act="4"]');
+  assert.equal(await page.evaluate(`document.querySelectorAll('.level-card').length`), 10);
+  assert.equal(await page.evaluate(`document.querySelectorAll('.level-card:not(:disabled)').length`), 0);
+  assert.ok(await page.evaluate(`document.documentElement.scrollWidth <= innerWidth + 1`), 'four-act select screen has no mobile overflow');
+  await page.screenshot(join(root, 'shots', 'mobile-select-act4-locked.png'));
   await tap('#btnSelectBack');
   assert.equal((await snap()).scene, 'title');
 
@@ -61,6 +71,9 @@ try {
   await sleep(220);
   await page.screenshot(join(root, 'shots', 'mobile-02-intro.png'));
   console.log('intro modal:', await page.evaluate(`(() => { const m=document.querySelector('.modal'); const r=m.getBoundingClientRect(); const b=document.querySelector('[data-action="intro-start"]').getBoundingClientRect(); return { top:r.top, bottom:r.bottom, height:r.height, scrollHeight:m.scrollHeight, clientHeight:m.clientHeight, startTop:b.top, startBottom:b.bottom, innerHeight }; })()`));
+  assert.equal(await page.evaluate(`document.querySelector('.modal-intro').classList.contains('modal-tutorial')`), true);
+  assert.ok(await page.evaluate(`document.querySelectorAll('.op-grid li').length >= 4`), 'mobile tutorial lists operations');
+  assert.ok(await page.evaluate(`document.documentElement.scrollWidth <= innerWidth + 1`), 'tutorial operation list does not overflow sideways');
 
   await page.evaluate(`document.querySelector('[data-action="intro-start"]').click()`);
   await sleep(300);
@@ -105,6 +118,55 @@ try {
   await touchHold('.pad-right', 320);
   s = await snap();
   assert.ok(s.body.x > act2Before + 0.2, 'touch controls work in Act II');
+
+  // Act III's 26-tile corridor, sunlight, crate and deep pit use the follow camera.
+  await page.evaluate(`window.__soulbound.startLevel(14, {skipIntro:true})`);
+  await sleep(350);
+  s = await snap();
+  assert.equal(s.levelIndex, 14);
+  assert.equal(s.light.lit, true, 'mobile Sunlit room reports lit layer');
+  const act3Layout = await page.evaluate(`(() => { const st=document.querySelector('#stageWrap').getBoundingClientRect(); const dock=document.querySelector('#controlDock').getBoundingClientRect(); return {vw:innerWidth,vh:innerHeight,docW:document.documentElement.scrollWidth,stage:{top:st.top,bottom:st.bottom,h:st.height},dock:{top:dock.top,bottom:dock.bottom},camera:document.querySelector('#gameScreen').classList.contains('camera-mode')}; })()`);
+  console.log('act III mobile layout:', act3Layout);
+  assert.equal(act3Layout.camera, true, 'wide Act III room uses the follow camera on portrait');
+  assert.ok(act3Layout.docW <= 391, 'Act III mobile has no horizontal overflow');
+  assert.ok(act3Layout.stage.h > 150, 'Act III mobile stage is tall enough to read');
+  await page.screenshot(join(root, 'shots', 'mobile-act3-sun-window.png'));
+  const act3Before = s;
+  await touchHold('.pad-right', 720);
+  s = await snap();
+  assert.ok(s.body.x > act3Before.body.x + 0.3, 'touch controls push the crate in Act III');
+  assert.ok(s.boxes[0].x > act3Before.boxes[0].x + 0.15, 'touching right actually pushes the crate');
+  await page.screenshot(join(root, 'shots', 'mobile-act3-crate-push.png'));
+
+  await page.evaluate(`window.__soulbound.startLevel(15, {skipIntro:true})`);
+  await sleep(350);
+  s = await snap();
+  assert.equal(s.levelIndex, 15);
+  assert.equal(await page.evaluate(`document.querySelector('#gameScreen').classList.contains('camera-mode')`), true);
+  assert.ok(await page.evaluate(`document.documentElement.scrollWidth <= innerWidth + 1`), 'pit level has no horizontal overflow on mobile');
+  await page.screenshot(join(root, 'shots', 'mobile-act3-pit.png'));
+
+  // Act IV's brief opener stays minimal on a phone too.
+  await page.evaluate(`window.__soulbound.ui.unlockAll(); window.__soulbound.startLevel(17)`);
+  await sleep(250);
+  s = await snap();
+  assert.equal(s.modal, 'intro');
+  assert.equal(await page.evaluate(`document.querySelector('.modal-intro').classList.contains('modal-brief')`), true);
+  assert.equal(await page.evaluate(`document.querySelectorAll('.modal-intro .op-grid, .modal-intro .pill-row, .modal-intro .intro-tip, .modal-intro .form-grid').length`), 0);
+  assert.ok(await page.evaluate(`document.documentElement.scrollWidth <= innerWidth + 1`), 'Act IV brief does not overflow on a phone');
+  const briefFit = await page.evaluate(`(() => { const m=document.querySelector('.modal-brief'); const b=m.querySelector('[data-action="intro-start"]').getBoundingClientRect(); const r=m.getBoundingClientRect(); return {clientHeight:m.clientHeight, scrollHeight:m.scrollHeight, r:{top:r.top,bottom:r.bottom}, b:{top:b.top,bottom:b.bottom}, innerHeight}; })()`);
+  console.log('Act IV brief mobile:', briefFit);
+  assert.ok(briefFit.r.top >= 0 && briefFit.r.bottom <= briefFit.innerHeight + 1, 'Act IV brief fits inside the phone viewport');
+  assert.ok(briefFit.b.bottom <= briefFit.innerHeight + 1, 'Act IV enter button is visible without scrolling');
+  await page.screenshot(join(root, 'shots', 'mobile-act4-brief.png'));
+  await page.evaluate(`document.querySelector('[data-action="intro-start"]').click()`);
+  await sleep(250);
+  s = await snap();
+  assert.equal(s.modal, null);
+  assert.equal(await page.evaluate(`document.querySelector('#gameScreen').classList.contains('camera-mode')`), true, 'wide Act IV room uses the follow camera on a phone');
+  assert.ok(await page.evaluate(`document.documentElement.scrollWidth <= innerWidth + 1`), 'Act IV game has no horizontal overflow on a phone');
+  assert.equal(await page.evaluate(`document.querySelector('#hintLine').textContent`), '', 'Act IV HUD does not show a standing tutorial hint');
+  await page.screenshot(join(root, 'shots', 'mobile-act4-game.png'));
 
   // Landscape phone layout.
   await page.setViewport(844, 390, { mobile: true, deviceScaleFactor: 1 });

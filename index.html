@@ -383,7 +383,7 @@ kbd {
 }
 
 .title-desc {
-  max-width: 520px;
+  max-width: 600px;
   margin: 0;
   color: var(--muted);
   font-size: 15px;
@@ -1051,6 +1051,18 @@ kbd {
   animation: none;
 }
 
+.stage-banner.is-sun {
+  border-color: #9b7348;
+  background: rgba(31, 21, 13, .93);
+  color: #ffe0a6;
+}
+
+.stage-banner.is-sun::before {
+  content: "☀";
+  color: #ffd17c;
+  animation: none;
+}
+
 .toast {
   position: absolute;
   bottom: 12px;
@@ -1511,6 +1523,74 @@ kbd {
   font-weight: 700;
 }
 
+.threat-strip {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 122, 145, .38);
+  border-left: 3px solid var(--pink);
+  background: linear-gradient(100deg, rgba(126, 30, 65, .24), rgba(8, 7, 22, .35) 72%);
+}
+
+.threat-sigil {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 31px;
+  height: 31px;
+  border: 1px solid #a75a70;
+  background: linear-gradient(145deg, #48243f, #211226);
+  color: #ffd2c0;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: inset 0 0 0 2px rgba(10, 8, 23, .55), 0 0 16px rgba(255, 95, 122, .12);
+}
+
+.threat-strip.sun-strip {
+  border-color: rgba(255, 200, 116, .35);
+  border-left-color: var(--amber);
+  background: linear-gradient(100deg, rgba(137, 85, 28, .24), rgba(8, 7, 22, .35) 72%);
+}
+
+.threat-strip.sun-strip .threat-sigil {
+  border-color: #b58754;
+  background: linear-gradient(145deg, #5b3b27, #2a1d1a);
+  color: #ffe4ae;
+  box-shadow: inset 0 0 0 2px rgba(10, 8, 23, .55), 0 0 16px rgba(255, 190, 94, .16);
+}
+
+.threat-strip.sun-strip .threat-copy strong {
+  color: #ffdaa2;
+}
+
+.threat-strip.sun-strip .threat-copy b {
+  color: #fff0cb;
+}
+
+.threat-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.threat-copy strong {
+  color: #ffc2cb;
+  font-size: 12.5px;
+  letter-spacing: .07em;
+}
+
+.threat-copy b {
+  color: #ffe0cf;
+  font-weight: 700;
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1733,6 +1813,24 @@ kbd {
   border-left: 3px solid var(--cyan);
 }
 
+.help-block.danger {
+  border-left: 3px solid var(--pink);
+  background: linear-gradient(100deg, rgba(126, 30, 65, .17), rgba(6, 6, 20, .33) 62%);
+}
+
+.help-block.danger h3 {
+  color: #ffd3d9;
+}
+
+.help-block.sun {
+  border-left: 3px solid var(--amber);
+  background: linear-gradient(100deg, rgba(157, 98, 34, .17), rgba(6, 6, 20, .33) 62%);
+}
+
+.help-block.sun h3 {
+  color: #ffe1ae;
+}
+
 .help-keys {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1821,6 +1919,69 @@ kbd {
 
 .complete-modal .modal-note {
   margin-left: 0;
+}
+
+.modal-fail {
+  width: min(680px, 100%);
+  border-color: #854863;
+  background:
+    linear-gradient(155deg, #2b1736 0%, #171127 58%, #0c0b1d 100%);
+}
+
+.modal-fail::before {
+  background: linear-gradient(90deg, #ff607b 0 48%, #ffb16e 100%);
+}
+
+.fail-crest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 12px;
+  transform: rotate(45deg);
+  border: 2px solid #bb6b84;
+  background: linear-gradient(135deg, rgba(255, 91, 121, .44), rgba(255, 177, 110, .26));
+  box-shadow: 0 0 34px rgba(255, 86, 115, .2), inset 0 0 0 5px rgba(10, 7, 22, .55);
+}
+
+.fail-crest span {
+  transform: rotate(-45deg);
+  color: #fff2dd;
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.modal-fail .modal-label {
+  display: block;
+  color: #ff9caf;
+}
+
+.modal-fail h2 {
+  color: #ffe7df;
+}
+
+.fail-rule {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 17px;
+  padding: 10px 12px;
+  border: 1px dashed #724258;
+  background: rgba(95, 22, 50, .22);
+  color: #dec4d1;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.fail-rule b {
+  flex: 0 0 auto;
+  color: #ffbdc7;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: .08em;
 }
 
 /* ------------------------------------------------------------
@@ -2124,6 +2285,23 @@ kbd {
     width: 14px;
     height: 14px;
   }
+  .threat-strip {
+    gap: 8px;
+    margin-top: 9px;
+    padding: 8px 9px;
+  }
+  .threat-sigil {
+    width: 27px;
+    height: 27px;
+    font-size: 13px;
+  }
+  .threat-copy {
+    font-size: 11px;
+    line-height: 1.58;
+  }
+  .threat-copy strong {
+    font-size: 11.5px;
+  }
   .form-card {
     padding: 10px 11px;
     gap: 10px;
@@ -2193,6 +2371,13 @@ kbd {
   .stat-card .stat-num {
     font-size: 17px;
   }
+  .fail-rule {
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 13px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+  }
 }
 
 @media (max-height: 620px) and (min-width: 641px) {
@@ -2252,6 +2437,226 @@ kbd {
   }
 }
 
+/* ------------------------------------------------------------
+   Four-act structure: tutorial lessons & brief challenge entries
+   ------------------------------------------------------------ */
+
+.act-tab-kind {
+  padding: 2px 5px;
+  border: 1px solid rgba(99, 241, 228, .26);
+  color: #9eece3;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+.act-tab.is-active .act-tab-kind {
+  border-color: rgba(255, 207, 124, .46);
+  color: var(--amber-2);
+}
+
+.act-mode {
+  padding: 2px 7px;
+  border-left: 2px solid var(--amber);
+  background: rgba(255, 180, 94, .08);
+  color: var(--amber-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: .05em;
+  white-space: nowrap;
+}
+
+.level-card.is-challenge:not(:disabled) {
+  background: linear-gradient(155deg, rgba(45, 33, 62, .94) 0%, rgba(15, 13, 31, .95) 69%);
+}
+
+.level-card.is-challenge .level-kicker {
+  color: var(--amber-2);
+}
+
+.modal-tutorial {
+  width: min(960px, 100%);
+}
+
+.lesson-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 18px 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lesson-title {
+  color: var(--cyan-2);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.lesson-act {
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: .05em;
+  text-align: right;
+}
+
+.op-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.op-grid li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 9px;
+  border: 1px solid rgba(170, 151, 255, .18);
+  background: linear-gradient(100deg, rgba(99, 241, 228, .035), rgba(8, 8, 22, .38) 62%);
+}
+
+.op-keys {
+  display: flex;
+  flex: 0 0 96px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+
+.op-keys kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  color: #fff0c9;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.op-text {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.goal-tag {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border: 1px solid rgba(255, 207, 124, .42);
+  color: var(--amber-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: .08em;
+}
+
+.modal-brief {
+  width: min(720px, 100%);
+}
+
+.modal-brief .lead {
+  max-width: 620px;
+  color: #ddd7f2;
+  font-size: 16px;
+  line-height: 1.85;
+}
+
+.challenge-goal {
+  margin-top: 18px;
+  padding: 11px 13px;
+  font-size: 13px;
+}
+
+.modal-brief .modal-actions {
+  margin-top: 24px;
+}
+
+@media (max-width: 640px) {
+  .act-tab {
+    padding: 8px 6px;
+  }
+  .act-tab-main {
+    flex-wrap: wrap;
+    gap: 2px 4px;
+  }
+  .act-tab-label {
+    display: none;
+  }
+  .act-tab-name {
+    font-size: 17px;
+    letter-spacing: .04em;
+  }
+  .act-tab-kind {
+    padding: 1px 3px;
+    font-size: 8px;
+  }
+  .act-tab-meta {
+    font-size: 8px;
+  }
+  .act-mode {
+    font-size: 9px;
+  }
+  .lesson-head {
+    flex-wrap: wrap;
+    gap: 3px 10px;
+    margin-top: 13px;
+  }
+  .lesson-act {
+    font-size: 9px;
+    text-align: left;
+  }
+  .op-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+  .op-grid li {
+    min-height: 33px;
+    gap: 7px;
+    padding: 5px 7px;
+  }
+  .op-keys {
+    flex-basis: 82px;
+  }
+  .op-keys kbd {
+    min-width: 19px;
+    height: 20px;
+    padding: 0 4px;
+    font-size: 9px;
+  }
+  .op-text {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .modal-brief .lead {
+    font-size: 14px;
+    line-height: 1.75;
+  }
+  .challenge-goal {
+    margin-top: 14px;
+    padding: 9px 9px;
+  }
+  .modal-brief .modal-actions {
+    margin-top: 18px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .001ms !important;
@@ -2269,24 +2674,24 @@ kbd {
     <section id="titleScreen" class="title-screen">
       <header class="title-top">
         <div class="mini-brand"><span class="mini-mark"></span><span>SOULBOUND</span></div>
-        <div class="title-top-right"><span>离线像素解谜</span><span class="dot-sep">/</span><span>双幕</span></div>
+        <div class="title-top-right"><span>离线像素解谜</span><span class="dot-sep">/</span><span>四幕</span></div>
       </header>
 
       <main class="title-main">
         <div class="title-copy">
-          <p class="eyebrow"><span class="eyebrow-mark"></span>双幕 · 回环</p>
+          <p class="eyebrow"><span class="eyebrow-mark"></span>四幕 · 回环</p>
           <h1 class="title-logo" aria-label="双生回廊">
             <span class="logo-line"><span class="logo-human">双生</span><span class="logo-soul">回廊</span></span>
             <span class="logo-sub">SOULBOUND</span>
           </h1>
           <p class="title-tagline">一半留在原地，一半穿过墙去。</p>
-          <p class="title-desc">旋转在肉体与灵魂之间。用重量、穿墙与机关，收集金币，打开回廊里每一扇只认一种形态的门。</p>
+          <p class="title-desc">前三幕共十七道教学关，逐课教你行走、转形、机关与巡夜。第四幕起不再教学：十关综合回廊，每关只留一句描述、进入按钮与通关条件。</p>
           <div class="title-actions">
             <button id="btnPlay" class="btn btn-primary btn-large" type="button"><span class="btn-arrow">▶</span><span id="btnPlayText">开始旅程</span></button>
             <button id="btnSelect" class="btn btn-ghost" type="button">选择关卡</button>
             <button id="btnHelpTitle" class="btn btn-text" type="button">操作指南</button>
           </div>
-          <p id="titleProgress" class="title-progress">两幕 · 回环 · 11 个房间</p>
+          <p id="titleProgress" class="title-progress">四幕 · 回环 · 27 个关卡</p>
         </div>
 
         <div class="title-visual" aria-hidden="true">
@@ -2310,15 +2715,15 @@ kbd {
       <div class="subpage-head">
         <button id="btnSelectBack" class="btn btn-text" type="button">← 返回</button>
         <div class="subpage-title">
-          <p class="eyebrow">双幕 · 回环</p>
-          <h2>选择房间</h2>
+          <p class="eyebrow">四幕 · 回环</p>
+          <h2>选择关卡</h2>
         </div>
         <span id="selectProgress" class="subpage-count"></span>
       </div>
       <div id="actTabs" class="act-tabs" role="tablist" aria-label="选择幕"></div>
       <div id="actSummary" class="act-summary"></div>
       <div id="levelGrid" class="level-grid"></div>
-      <p class="select-foot">完成一个房间，会点亮下一扇门。</p>
+      <p class="select-foot">完成一个关卡，会点亮下一扇门。</p>
     </section>
 
     <section id="gameScreen" class="game-screen" data-form="body" hidden>
@@ -2398,19 +2803,47 @@ const EXIT_RADIUS = 0.62;
 const PORTAL_RADIUS = 0.6;
 const WARP_RADIUS = 0.58;
 const NEST_RADIUS = 0.58;
+const MONSTER_W = 0.84;
+const MONSTER_H = 0.92;
+const PORTAL_GUARD = 3.5;  // Patrols turn back this far from a warp on their floor.
+const BOX_W = 0.92;        // Pushable crate is one tile wide and two units tall.
+const BOX_H = 2;
+const BOX_GRAVITY = 24;
+const BOX_MAX_FALL = 14;
+const WINDOW_BLOCK_COVERAGE = 0.65; // A crate must cover this much of the square window.
 
 const ACTS = [
   {
     id: 1,
     label: '第一幕',
     name: '觉醒',
-    blurb: '两扇门，两种形态，一条被分开的回廊。'
+    tutorial: true,
+    lesson: '教学 1 / 3',
+    blurb: '教学第一课：行走、转形、实体拉杆与灵魂魂印。'
   },
   {
     id: 2,
     label: '第二幕',
     name: '层间',
-    blurb: '多层天井、嵌套内厅、镜门与三序符阵，把「先做什么」变成谜题。'
+    tutorial: true,
+    lesson: '教学 2 / 3',
+    blurb: '教学第二课：压板、升降台、电梯、镜门、嵌套内厅与顺序符阵。'
+  },
+  {
+    id: 3,
+    label: '第三幕',
+    name: '巡夜',
+    tutorial: true,
+    lesson: '教学 3 / 3',
+    blurb: '教学第三课：巡逻者、折返线、电梯运怪、推箱、日光与落箱成桥。'
+  },
+  {
+    id: 4,
+    label: '第四幕',
+    name: '合流',
+    tutorial: false,
+    lesson: '综合 10 关',
+    blurb: '十间综合回廊：前十七课学过的形态、机关与危险在此重新编排。'
   }
 ];
 
@@ -2579,6 +3012,260 @@ const MAPS = {
     '#......................#',
     '#....O....O............#',
     '#XH....C....C.G..C.....#',
+    '########################'
+  ],
+
+  patrolBoundary: [
+    '##############################',
+    '#............................#',
+    '#..........###...............#',
+    '#..........#S#...............#',
+    '#............................#',
+    '#............................#',
+    '#............................#',
+    '#............................#',
+    '#.E.D.H.C.G.C....VC..........#',
+    '##############################'
+  ],
+
+  twoStop: [
+    '########################',
+    '#......................#',
+    '#......................#',
+    '#......................#',
+    '###################...##',
+    '#......................#',
+    '#..........S...........#',
+    '#......................#',
+    '#......................#',
+    '#.E.D.H.C.....C.......V#',
+    '########################',
+    '########################'
+  ],
+
+  gateThreeHalf: [
+    '########################',
+    '#......................#',
+    '#......................#',
+    '#...A....B.............#',
+    '########################',
+    '#......................#',
+    '#......................#',
+    '#......................#',
+    '#.E.D.HCA........CB.V..#',
+    '#########........#######'
+  ],
+
+  homecoming: [
+    '##############################',
+    '#.......................######',
+    '#.......................######',
+    '#..A.C...........B..C...#...##',
+    '#########################...##',
+    '#............................#',
+    '#.......S....................#',
+    '#............................#',
+    '#............................#',
+    '#............................#',
+    '#E.DC.A..........BC.......C.V#',
+    '########........##############'
+  ],
+
+  boxShade: [
+    '##########################',
+    '#........................#',
+    '#........................#',
+    '#........................#',
+    '#........................#',
+    '#........................#',
+    '#........................#',
+    '##########################'
+  ],
+
+  bridgePit: [
+    '##########################',
+    '#........................#',
+    '#........................#',
+    '#........................#',
+    '#........................#',
+    '############.#############',
+    '############.#############',
+    '##########################'
+  ],
+
+  /* Act IV: ten challenge rooms. Only '#' is solid; decorative letters
+     mirror the coordinates in the level objects below. */
+  warmWell: [
+    '##############################',
+    '#............................#',
+    '#............................#',
+    '#............................#',
+    '#.........###..#########...###',
+    '#.........#S#......#S#.......#',
+    '#..................###.......#',
+    '#............................#',
+    '#............................#',
+    '##########....##########...###'
+  ],
+
+  lampOrderFloors: [
+    '########################',
+    '#......................#',
+    '#.........C.O........GE#',
+    '##################...###',
+    '#..............###.....#',
+    '#......O...W...#S#.....#',
+    '#.......C..............#',
+    '##################...###',
+    '#......................#',
+    '#......................#',
+    '#.H.C...O.....C........#',
+    '##################...###'
+  ],
+
+  mirrorWindow: [
+    '##########################',
+    '#........................#',
+    '#.............W..........#',
+    '#....A..O.........O......#',
+    '##########################',
+    '#........................#',
+    '#........................#',
+    '#........................#',
+    '#.H..A.DE................#',
+    '##########################'
+  ],
+
+  shadowBridge: [
+    '##############################',
+    '#............................#',
+    '#............................#',
+    '#............................#',
+    '#.............S..............#',
+    '#.........W..................#',
+    '#EDH............D...V........#',
+    '############.#################',
+    '#............................#',
+    '##############################'
+  ],
+
+  mirrorOrder: [
+    '############################',
+    '#..........................#',
+    '#..........................#',
+    '#.A.......O..........O.B...#',
+    '############################',
+    '#..........................#',
+    '#..........................#',
+    '#..........................#',
+    '#..........................#',
+    '#.AH..O.............B..DE..#',
+    '############################',
+    '############################'
+  ],
+
+  darkNestOuter: [
+    '############################',
+    '#..........................#',
+    '#..........................#',
+    '#..........................#',
+    '#..........................#',
+    '#.H.....V.D.......N.....DE.#',
+    '############################',
+    '############################'
+  ],
+
+  darkNestInner: [
+    '####################',
+    '#..................#',
+    '#..................#',
+    '#.S....O...........#',
+    '#..................#',
+    '#.....O..W.........#',
+    '#X.DH..............#',
+    '####################',
+    '####################'
+  ],
+
+  nightShift: [
+    '##############################',
+    '#............................#',
+    '#............................#',
+    '#A.H.DE......................#',
+    '####################...#######',
+    '#...S........................#',
+    '#............................#',
+    '#............................#',
+    '#............................#',
+    '#A.........................V.#',
+    '####################...#######',
+    '##############################'
+  ],
+
+  bridgeSchedule: [
+    '##############################',
+    '#............................#',
+    '#............................#',
+    '#................A..O......DE#',
+    '########################...###',
+    '#.........S..................#',
+    '#....................S.......#',
+    '#............................#',
+    '#.H.O............A.........OA#',
+    '######P###....##########...###'
+  ],
+
+  nestOuterThree: [
+    '##############################',
+    '#............................#',
+    '#..........................DE#',
+    '#######################...####',
+    '#............................#',
+    '#............................#',
+    '#....................S.......#',
+    '#######################...####',
+    '#............................#',
+    '#............................#',
+    '#.H..V...D.......N...........#',
+    '#######################...####'
+  ],
+
+  nestedBridgeInner: [
+    '############################',
+    '#..........................#',
+    '#..........................#',
+    '#..........................#',
+    '#........S..............S..#',
+    '#.................O........#',
+    '#..........................#',
+    '#.H...........O......D....X#',
+    '#####P##....################',
+    '############################'
+  ],
+
+  finalOuter: [
+    '########################',
+    '#......................#',
+    '#...........O..C....CGE#',
+    '##################...###',
+    '#..............###.....#',
+    '#......O.......#S#.....#',
+    '#...W....CN..D.........#',
+    '##################...###',
+    '#......................#',
+    '#..O...................#',
+    '#CH.W..................#',
+    '############......LLL###'
+  ],
+
+  finalInner: [
+    '########################',
+    '#......................#',
+    '#..................#S#.#',
+    '#..............O.......#',
+    '#......................#',
+    '#.........W.O..........#',
+    '#................HDC.CX#',
     '########################'
   ]
 };
@@ -2879,7 +3566,7 @@ const LEVELS = [
     coinGoal: 4,
     blurb: '外层回廊的出口被闸门封着；而外层里面，还藏着一间只有实体能走进去的内厅。',
     ideas: [
-      '嵌套门：人形走进门框会进入内厅；回到外层时，外层的机关状态全部保留',
+      '嵌套门：人形走进门框会进入内厅；从内厅返回时从门框另一侧出来，外层机关状态全部保留',
       '内厅的归门魂印会直接打开外层的出口闸门'
     ],
     tip: '先打开外层入口闸。进入内厅后，让身体越过内厅的门，再用灵魂靠近最里面的归门魂印。',
@@ -3040,6 +3727,768 @@ const LEVELS = [
         ]
       }
     ]
+  },
+
+  {
+    id: '12',
+    act: 3,
+    name: '先别过去',
+    coinGoal: 3,
+    blurb: '回廊里多了一道脚步声。它守着自己的边界来回巡逻，而出口就在你身后。',
+    ideas: [
+      '巡逻者只在红线边界内往返；人形碰到它，本关立即失败并从头重试',
+      '灵魂可以自由穿过巡逻者；它只对实体感兴趣'
+    ],
+    tip: '先到闸门前，用灵魂碰触上方小室里的魂印，打开巡逻区前的闸门。等巡逻者从拉杆前走过、继续向右时，人形冲进去拉下拉杆，赶在它折回前退到左侧安全处，再回出口。',
+    rooms: [
+      {
+        label: '初巡回廊',
+        map: MAPS.patrolBoundary,
+        start: { x: 6, y: 8 },
+        exits: [{ x: 2, y: 8 }],
+        gates: [
+          { id: 'gate-exit', x: 4, y: 8, open: false, kind: 'body' },
+          { id: 'gate-soul', x: 10, y: 8, open: false, kind: 'soul' }
+        ],
+        levers: [
+          { id: 'lever-exit', x: 17, y: 8, mode: 'toggle', state: false, gate: 'gate-exit', label: '归途拉杆' }
+        ],
+        soulSwitches: [
+          { id: 'rune-gate', x: 12, y: 3, mode: 'toggle', state: false, gate: 'gate-soul', label: '巡逻前闸魂印' }
+        ],
+        monsters: [
+          { id: 'patrol-1', x: 19.5, y: 9, dir: -1, speed: 1.65, minX: 14.5, maxX: 23.5, label: '初巡者' }
+        ],
+        coins: [
+          { x: 8, y: 8 },
+          { x: 12, y: 8 },
+          { x: 15, y: 6 },
+          { x: 18, y: 8 }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: '13',
+    act: 3,
+    name: '错峰换乘',
+    coinGoal: 3,
+    blurb: '这部电梯不只载人。等巡逻者踏上轿厢，把它送往顶层，再把回头路留给自己。',
+    ideas: [
+      '巡逻者会跟随电梯上下层；只有它站在轿厢上时才会被运走',
+      '拉杆在巡逻者尽头的右侧，闸门却在来时的左边：先把它运走，才能拿到拉杆并原路返回'
+    ],
+    tip: '人形站在左侧安全区，用灵魂碰触电梯魂印。看准巡逻者走到右侧轿厢上时再触发；它被送到顶层后，走廊就空了。拉下最右侧的拉杆，再走回左边出口。',
+    rooms: [
+      {
+        label: '双站夜班',
+        map: MAPS.twoStop,
+        start: { x: 6, y: 9 },
+        exits: [{ x: 2, y: 9 }],
+        elevators: [
+          { id: 'elev', x: 19, w: 3, stops: [4, 10], index: 1 }
+        ],
+        gates: [
+          { id: 'gate-exit', x: 4, y: 9, open: false, kind: 'body' }
+        ],
+        levers: [
+          { id: 'lever-exit', x: 22, y: 9, mode: 'toggle', state: false, gate: 'gate-exit', label: '归途拉杆' }
+        ],
+        soulSwitches: [
+          { id: 'elev-rune', x: 11, y: 6, mode: 'toggle', state: false, elevator: 'elev', step: -1, wrap: true, label: '电梯魂印' }
+        ],
+        monsters: [
+          { id: 'patrol-1', x: 15.5, y: 10, dir: -1, speed: 1.75, minX: 11.5, maxX: 21.4, label: '换乘者' }
+        ],
+        coins: [
+          { x: 8, y: 9 },
+          { x: 14, y: 9 },
+          { x: 18, y: 9 }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: '14',
+    act: 3,
+    name: '镜前折返',
+    coinGoal: 4,
+    blurb: '巡逻路线穿过了镜门，可巡逻者走到门前的折返线就会回头。它不会踏入门环，人形却要借门环往返。',
+    ideas: [
+      '巡逻者不能使用镜门；门前的折返线会切断它的巡逻范围',
+      '折返线让门环两侧始终留出安全距离；出口仍在起点那侧，闸门要靠对岸拉杆打开'
+    ],
+    tip: '从下方镜门 A 到上层，进入左侧安全区的 B 镜门，到下层右侧拉下实体拉杆。再踩回 B 返回上层，经 A 回到左边出口。巡逻者被 B 门前的折返线挡在右侧，不会袭击从门环出来的你；想要它巡逻范围内的金币，就让灵魂去取。',
+    rooms: [
+      {
+        label: '镜前折返廊',
+        map: MAPS.gateThreeHalf,
+        start: { x: 6, y: 8 },
+        exits: [{ x: 2, y: 8 }],
+        warps: [
+          { pair: 'A', x: 4, y: 3 },
+          { pair: 'A', x: 8, y: 8 },
+          { pair: 'B', x: 9, y: 3 },
+          { pair: 'B', x: 18, y: 8 }
+        ],
+        gates: [
+          { id: 'gate-exit', x: 4, y: 8, open: false, kind: 'body' }
+        ],
+        levers: [
+          { id: 'lever-exit', x: 20, y: 8, mode: 'toggle', state: false, gate: 'gate-exit', label: '归途拉杆' }
+        ],
+        monsters: [
+          { id: 'patrol-1', x: 16.5, y: 4, dir: -1, speed: 1.8, minX: 8.5, maxX: 22.5, label: '守门人' }
+        ],
+        coins: [
+          { x: 7, y: 8 },
+          { x: 20, y: 8 },
+          { x: 21, y: 8 },
+          { x: 6, y: 2 },
+          { x: 14, y: 3 }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: '15',
+    act: 3,
+    name: '窗下无魂',
+    coinGoal: 3,
+    blurb: '一扇方窗把整层回廊照得透亮。阳光里转不出灵魂，先把两格高的箱子推到窗前，借一片箱影留下它。',
+    ideas: [
+      '阳光透过方窗照亮整层；被照亮的楼层无法转形为灵魂',
+      '箱子高两格、只能被推动；巡逻者遇到箱子会折返。箱影遮住窗子后，灵魂才能离开身体'
+    ],
+    tip: '把箱子一路推到窗前遮住阳光，再转形成灵魂。灵魂不怕巡逻者，可以穿过箱子去碰右上方的魂印；回体时，左侧出口闸已经打开。',
+    rooms: [
+      {
+        label: '明窗回廊',
+        map: MAPS.boxShade,
+        start: { x: 3, y: 6 },
+        exits: [{ x: 1, y: 6 }],
+        gates: [
+          { id: 'gate-exit', x: 2, y: 6, open: false, kind: 'body' }
+        ],
+        soulSwitches: [
+          { id: 'rune-gate', x: 14, y: 4, mode: 'toggle', state: false, gate: 'gate-exit', label: '窗后魂印' }
+        ],
+        monsters: [
+          { id: 'patrol-1', x: 17.5, y: 7, dir: -1, speed: 1.6, minX: 8, maxX: 24, label: '巡窗者' }
+        ],
+        boxes: [
+          { id: 'crate-1', x: 5.5, y: 7 }
+        ],
+        windows: [
+          { id: 'window-1', x: 10, y: 5 }
+        ],
+        coins: [
+          { x: 4, y: 6 },
+          { x: 8, y: 6 },
+          { x: 13, y: 4 }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: '16',
+    act: 3,
+    name: '落箱成桥',
+    coinGoal: 3,
+    blurb: '断口有两格深。把两格高的箱子推下去，它恰好与地面齐平；拉杆在巡逻者身后，桥的那头还得再走回来。',
+    ideas: [
+      '箱子只能推动；被推离地面会落下。落进两格深的坑，箱顶正好与路面齐平，变成可通行的桥',
+      '先填坑过桥，再等巡逻者走过拉杆朝右远去时拉下它，赶在它折回前退回桥边，最后原路返回出口'
+    ],
+    tip: '把箱子一路推到断口上，松手等它落稳，再踏过箱顶。过桥后等巡逻者从拉杆前走过、继续朝右时，冲进去拉下拉杆，赶在它折回前退回桥边，再原路回到左侧出口。',
+    rooms: [
+      {
+        label: '落箱断桥',
+        map: MAPS.bridgePit,
+        start: { x: 3, y: 4 },
+        exits: [{ x: 1, y: 4 }],
+        gates: [
+          { id: 'gate-exit', x: 2, y: 4, open: false, kind: 'body' }
+        ],
+        levers: [
+          { id: 'lever-exit', x: 19, y: 4, mode: 'toggle', state: false, gate: 'gate-exit', label: '对岸拉杆' }
+        ],
+        monsters: [
+          { id: 'patrol-1', x: 20.5, y: 5, dir: -1, speed: 1.7, minX: 16, maxX: 24, label: '守桥者' }
+        ],
+        boxes: [
+          { id: 'crate-1', x: 7.5, y: 5 }
+        ],
+        coins: [
+          { x: 4, y: 4 },
+          { x: 8, y: 4 },
+          { x: 14, y: 4 },
+          { x: 19, y: 4 }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: '17',
+    act: 3,
+    name: '末班归途',
+    coinGoal: 4,
+    blurb: '两名巡逻者、一部两站电梯、三对镜门。把底层走廊清空，再沿着来路一步步走回去。',
+    ideas: [
+      '把底层巡逻者送上电梯，关进顶层封闭轿厢；只有清空走廊，才够得到最右侧的拉杆',
+      'C 镜门绕过上层巡逻者，B 镜门前的折返线护住两端门环；路线是 A → C → B → B → C → A'
+    ],
+    tip: '先经 A 上顶层，在左侧安全处用灵魂反复触发电梯魂印：等底层巡逻者踏上右侧轿厢时，把它送往顶层。再进 C 镜门到右上，从 B 下到底层；拉尽头的拉杆后，原路穿过 B、C 与 A 回到起点出口。',
+    rooms: [
+      {
+        label: '末班归途',
+        map: MAPS.homecoming,
+        start: { x: 5, y: 10 },
+        exits: [{ x: 1, y: 10 }],
+        elevators: [
+          { id: 'elev', x: 25, w: 3, stops: [4, 11], index: 1 }
+        ],
+        warps: [
+          { pair: 'A', x: 3, y: 3 },
+          { pair: 'A', x: 6, y: 10 },
+          { pair: 'B', x: 17, y: 3 },
+          { pair: 'B', x: 17, y: 10 },
+          { pair: 'C', x: 5, y: 3 },
+          { pair: 'C', x: 20, y: 3 }
+        ],
+        gates: [
+          { id: 'gate-exit', x: 3, y: 10, open: false, kind: 'body' }
+        ],
+        levers: [
+          { id: 'lever-exit', x: 28, y: 10, mode: 'toggle', state: false, gate: 'gate-exit', label: '归途拉杆' }
+        ],
+        soulSwitches: [
+          { id: 'elev-rune', x: 8, y: 6, mode: 'toggle', state: false, elevator: 'elev', step: -1, wrap: true, label: '电梯魂印' }
+        ],
+        monsters: [
+          { id: 'patrol-lower', x: 24.5, y: 11, dir: -1, speed: 1.8, minX: 20, maxX: 27.5, label: '下层巡逻者' },
+          { id: 'patrol-upper', x: 11.5, y: 4, dir: 1, speed: 1.7, minX: 4, maxX: 22.5, label: '上层巡逻者' }
+        ],
+        coins: [
+          { x: 4, y: 10 },
+          { x: 7, y: 2 },
+          { x: 12, y: 3 },
+          { x: 18, y: 10 },
+          { x: 26, y: 10 }
+        ]
+      }
+    ]
+  },
+
+  /* ==========================================================
+     ACT IV · 合流（综合关）
+     From here on a level opens with only one sentence, its entry
+     buttons and its clear condition. There are no tips or rule
+     cards on this act's opening screen.
+     ========================================================== */
+
+  {
+    id: '18',
+    act: 4,
+    name: '余温',
+    coinGoal: 4,
+    blurb: '压板锁住旧桥，升降井把这一课送往高处。',
+    rooms: [
+      {
+        label: '余温升降井',
+        map: MAPS.warmWell,
+        start: { x: 2, y: 8 },
+        exits: [{ x: 28, y: 3 }],
+        plates: [{ id: 'plate', x: 6, y: 9 }],
+        bridges: [
+          { id: 'bridge', x: 10, y: 9, w: 4, plate: 'plate', lock: 'rune-bridge' }
+        ],
+        lifts: [
+          { id: 'lift', x: 24, w: 3, upY: 4, downY: 9, state: false }
+        ],
+        soulSwitches: [
+          { id: 'rune-bridge', x: 11, y: 5, mode: 'toggle', state: false, bridge: 'bridge', label: '桥锁魂印' },
+          { id: 'lift-rune', x: 20, y: 5, mode: 'toggle', state: false, lift: 'lift', label: '升降魂印' }
+        ],
+        coins: [
+          { x: 3, y: 8 },
+          { x: 8, y: 5 },
+          { x: 15, y: 8 },
+          { x: 22, y: 3 },
+          { x: 27, y: 8 }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: '19',
+    act: 4,
+    name: '熄灯的顺序',
+    coinGoal: 3,
+    blurb: '电梯往返三层，先把中层的窗光熄掉，再按顺序点亮三枚魂印。',
+    rooms: [
+      {
+        label: '暗序天井',
+        map: MAPS.lampOrderFloors,
+        start: { x: 2, y: 10 },
+        exits: [{ x: 22, y: 2 }],
+        elevators: [
+          { id: 'elev', x: 18, w: 3, stops: [3, 7, 11], index: 2 }
+        ],
+        gates: [
+          { id: 'gate-seq', x: 21, y: 2, open: false, kind: 'soul' }
+        ],
+        boxes: [
+          { id: 'crate-1', x: 14.5, y: 7 }
+        ],
+        windows: [
+          { id: 'window-1', x: 11, y: 5 }
+        ],
+        soulSwitches: [
+          { id: 'elev-rune', x: 16, y: 5, mode: 'toggle', state: false, elevator: 'elev', step: -1, wrap: true, label: '电梯魂印' },
+          { id: 'seq-I', x: 7, y: 5, mode: 'toggle', state: false, orderGroup: 'seq', order: 1, label: 'Ⅰ序魂印' },
+          { id: 'seq-II', x: 8, y: 10, mode: 'toggle', state: false, orderGroup: 'seq', order: 2, label: 'Ⅱ序魂印' },
+          { id: 'seq-III', x: 12, y: 2, mode: 'toggle', state: false, orderGroup: 'seq', order: 3, label: 'Ⅲ序魂印' }
+        ],
+        orderGroups: {
+          seq: { gate: 'gate-seq', nodes: ['seq-I', 'seq-II', 'seq-III'] }
+        },
+        coins: [
+          { x: 4, y: 10 },
+          { x: 14, y: 10 },
+          { x: 8, y: 6 },
+          { x: 10, y: 2 }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: '20',
+    act: 4,
+    name: '镜窗双印',
+    coinGoal: 4,
+    blurb: '镜门背后的亮窗与两枚魂印，要借箱影和次序解开。',
+    rooms: [
+      {
+        label: '镜窗回廊',
+        map: MAPS.mirrorWindow,
+        start: { x: 2, y: 8 },
+        exits: [{ x: 8, y: 8 }],
+        warps: [
+          { pair: 'A', x: 5, y: 8 },
+          { pair: 'A', x: 5, y: 3 }
+        ],
+        gates: [
+          { id: 'gate-exit', x: 7, y: 8, open: false, kind: 'soul' }
+        ],
+        boxes: [
+          { id: 'crate-1', x: 10.5, y: 4 }
+        ],
+        windows: [
+          { id: 'window-1', x: 14, y: 2 }
+        ],
+        soulSwitches: [
+          { id: 'seq-I', x: 8, y: 3, mode: 'toggle', state: false, orderGroup: 'seq', order: 1, label: 'Ⅰ序魂印' },
+          { id: 'seq-II', x: 18, y: 3, mode: 'toggle', state: false, orderGroup: 'seq', order: 2, label: 'Ⅱ序魂印' }
+        ],
+        orderGroups: {
+          seq: { gate: 'gate-exit', nodes: ['seq-I', 'seq-II'] }
+        },
+        coins: [
+          { x: 2, y: 8 },
+          { x: 3, y: 8 },
+          { x: 6, y: 3 },
+          { x: 12, y: 3 },
+          { x: 17, y: 3 }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: '21',
+    act: 4,
+    name: '借影成桥',
+    coinGoal: 4,
+    blurb: '同一只箱子，先遮住日光，再落进深坑成为桥。',
+    rooms: [
+      {
+        label: '借影回廊',
+        map: MAPS.shadowBridge,
+        start: { x: 3, y: 6 },
+        exits: [{ x: 1, y: 6 }],
+        gates: [
+          { id: 'gate-exit', x: 2, y: 6, open: false, kind: 'body' },
+          { id: 'gate-soul', x: 16, y: 6, open: false, kind: 'soul' }
+        ],
+        levers: [
+          { id: 'lever-exit', x: 20, y: 6, mode: 'toggle', state: false, gate: 'gate-exit', label: '对岸拉杆' }
+        ],
+        boxes: [
+          { id: 'crate-1', x: 7.5, y: 7 }
+        ],
+        windows: [
+          { id: 'window-1', x: 10, y: 5 }
+        ],
+        soulSwitches: [
+          { id: 'rune-gate', x: 14, y: 4, mode: 'toggle', state: false, gate: 'gate-soul', label: '前路魂印' }
+        ],
+        monsters: [
+          { id: 'patrol-1', x: 22.5, y: 7, dir: -1, speed: 1.55, minX: 17.5, maxX: 25.5, label: '守桥者' }
+        ],
+        coins: [
+          { x: 4, y: 6 },
+          { x: 8, y: 5 },
+          { x: 14, y: 6 },
+          { x: 15, y: 6 },
+          { x: 24, y: 6 }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: '22',
+    act: 4,
+    name: '镜间三序',
+    coinGoal: 4,
+    blurb: '巡逻者夹在镜门之间，三枚顺序魂印只能靠灵魂穿过去点亮。',
+    rooms: [
+      {
+        label: '两界镜廊',
+        map: MAPS.mirrorOrder,
+        start: { x: 3, y: 9 },
+        exits: [{ x: 24, y: 9 }],
+        warps: [
+          { pair: 'A', x: 2, y: 9 },
+          { pair: 'A', x: 2, y: 3 },
+          { pair: 'B', x: 20, y: 9 },
+          { pair: 'B', x: 23, y: 3 }
+        ],
+        gates: [
+          { id: 'gate-exit', x: 23, y: 9, open: false, kind: 'soul' }
+        ],
+        monsters: [
+          { id: 'patrol-1', x: 15, y: 4, dir: -1, speed: 1.6, minX: 1, maxX: 26, label: '守序者' }
+        ],
+        soulSwitches: [
+          { id: 'seq-I', x: 6, y: 9, mode: 'toggle', state: false, orderGroup: 'seq', order: 1, label: 'Ⅰ序魂印' },
+          { id: 'seq-II', x: 10, y: 3, mode: 'toggle', state: false, orderGroup: 'seq', order: 2, label: 'Ⅱ序魂印' },
+          { id: 'seq-III', x: 21, y: 3, mode: 'toggle', state: false, orderGroup: 'seq', order: 3, label: 'Ⅲ序魂印' }
+        ],
+        orderGroups: {
+          seq: { gate: 'gate-exit', nodes: ['seq-I', 'seq-II', 'seq-III'] }
+        },
+        coins: [
+          { x: 4, y: 9 },
+          { x: 14, y: 9 },
+          { x: 18, y: 9 },
+          { x: 4, y: 3 },
+          { x: 25, y: 3 }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: '23',
+    act: 4,
+    name: '门内暗窗',
+    coinGoal: 4,
+    blurb: '嵌套内厅先要熄窗、排双序，才能借归门魂印打开外层出口。',
+    rooms: [
+      {
+        label: '暗窗外厅',
+        map: MAPS.darkNestOuter,
+        start: { x: 2, y: 5 },
+        exits: [{ x: 25, y: 5 }],
+        gates: [
+          { id: 'gate-entry', x: 10, y: 5, open: false, kind: 'body' },
+          { id: 'gate-exit', x: 24, y: 5, open: false, kind: 'soul' }
+        ],
+        levers: [
+          { id: 'lever-entry', x: 8, y: 5, mode: 'toggle', state: false, gate: 'gate-entry', label: '内厅闸拉杆' }
+        ],
+        nestEntrances: [
+          { x: 18, y: 5, to: 1, label: '暗窗内厅' }
+        ],
+        coins: [
+          { x: 4, y: 5 },
+          { x: 14, y: 5 },
+          { x: 21, y: 5 }
+        ]
+      },
+      {
+        label: '暗窗内厅',
+        nested: true,
+        map: MAPS.darkNestInner,
+        start: { x: 4, y: 6 },
+        nestExits: [{ x: 1, y: 6 }],
+        gates: [
+          { id: 'gate-inner', x: 3, y: 6, open: false, kind: 'soul' }
+        ],
+        boxes: [
+          { id: 'crate-1', x: 6.5, y: 7 }
+        ],
+        windows: [
+          { id: 'window-1', x: 9, y: 5 }
+        ],
+        soulSwitches: [
+          { id: 'inner-I', x: 6, y: 5, mode: 'toggle', state: false, orderGroup: 'inner-seq', order: 1, label: '内厅·Ⅰ序魂印' },
+          { id: 'inner-II', x: 7, y: 3, mode: 'toggle', state: false, orderGroup: 'inner-seq', order: 2, label: '内厅·Ⅱ序魂印' },
+          { id: 'core', x: 2, y: 3, mode: 'oneshot', state: false, parentGate: 'gate-exit', label: '归门魂印' }
+        ],
+        orderGroups: {
+          'inner-seq': { gate: 'gate-inner', nodes: ['inner-I', 'inner-II'] }
+        },
+        coins: [
+          { x: 5, y: 6 },
+          { x: 13, y: 6 }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: '24',
+    act: 4,
+    name: '夜班调离',
+    coinGoal: 4,
+    blurb: '把巡逻者送上顶层，再把空轿厢叫回底层，才够得到拉杆。',
+    rooms: [
+      {
+        label: '夜班换乘站',
+        map: MAPS.nightShift,
+        start: { x: 3, y: 3 },
+        exits: [{ x: 6, y: 3 }],
+        warps: [
+          { pair: 'A', x: 1, y: 3 },
+          { pair: 'A', x: 1, y: 9 }
+        ],
+        elevators: [
+          { id: 'elev', x: 20, w: 3, stops: [4, 10], index: 1 }
+        ],
+        gates: [
+          { id: 'gate-exit', x: 5, y: 3, open: false, kind: 'body' }
+        ],
+        levers: [
+          { id: 'lever-exit', x: 27, y: 9, mode: 'toggle', state: false, gate: 'gate-exit', label: '归途拉杆' }
+        ],
+        soulSwitches: [
+          { id: 'elev-rune', x: 4, y: 5, mode: 'toggle', state: false, elevator: 'elev', step: -1, wrap: true, label: '电梯魂印' }
+        ],
+        monsters: [
+          {
+            id: 'patrol-1', x: 26.5, y: 10, dir: 1, speed: 1.55, minX: 8, maxX: 28, label: '夜班巡逻者',
+            bounds: [
+              { y: 4, minX: 12, maxX: 28 },
+              { y: 10, minX: 8, maxX: 28 }
+            ]
+          }
+        ],
+        coins: [
+          { x: 2, y: 3 },
+          { x: 4, y: 3 },
+          { x: 5, y: 9 },
+          { x: 15, y: 9 },
+          { x: 26, y: 9 }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: '25',
+    act: 4,
+    name: '升降之序',
+    coinGoal: 4,
+    blurb: '压板锁桥、升降井与镜门接力，只为把三枚魂印按序点亮。',
+    rooms: [
+      {
+        label: '课表升降井',
+        map: MAPS.bridgeSchedule,
+        start: { x: 2, y: 8 },
+        exits: [{ x: 28, y: 3 }],
+        plates: [{ id: 'plate', x: 6, y: 9 }],
+        bridges: [
+          { id: 'bridge', x: 10, y: 9, w: 4, plate: 'plate', lock: 'rune-bridge' }
+        ],
+        lifts: [
+          { id: 'lift', x: 24, w: 3, upY: 4, downY: 9, state: false }
+        ],
+        warps: [
+          { pair: 'A', x: 17, y: 3 },
+          { pair: 'A', x: 28, y: 8 }
+        ],
+        gates: [
+          { id: 'gate-exit', x: 27, y: 3, open: false, kind: 'soul' }
+        ],
+        soulSwitches: [
+          { id: 'rune-bridge', x: 10, y: 5, mode: 'toggle', state: false, bridge: 'bridge', label: '桥锁魂印' },
+          { id: 'lift-rune', x: 21, y: 6, mode: 'toggle', state: false, lift: 'lift', label: '升降魂印' },
+          { id: 'seq-I', x: 4, y: 8, mode: 'toggle', state: false, orderGroup: 'seq', order: 1, label: 'Ⅰ序魂印' },
+          { id: 'seq-II', x: 20, y: 3, mode: 'toggle', state: false, orderGroup: 'seq', order: 2, label: 'Ⅱ序魂印' },
+          { id: 'seq-III', x: 27, y: 8, mode: 'toggle', state: false, orderGroup: 'seq', order: 3, label: 'Ⅲ序魂印' }
+        ],
+        orderGroups: {
+          seq: { gate: 'gate-exit', nodes: ['seq-I', 'seq-II', 'seq-III'] }
+        },
+        coins: [
+          { x: 3, y: 8 },
+          { x: 8, y: 8 },
+          { x: 15, y: 8 },
+          { x: 22, y: 3 },
+          { x: 26, y: 8 }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: '26',
+    act: 4,
+    name: '井中内厅',
+    coinGoal: 4,
+    blurb: '外层靠拉杆与电梯，内层靠压板吊桥、双序与归门魂印。',
+    rooms: [
+      {
+        label: '三层外厅',
+        map: MAPS.nestOuterThree,
+        start: { x: 2, y: 10 },
+        exits: [{ x: 28, y: 2 }],
+        elevators: [
+          { id: 'elev', x: 23, w: 3, stops: [3, 7, 11], index: 2 }
+        ],
+        gates: [
+          { id: 'gate-entry', x: 9, y: 10, open: false, kind: 'body' },
+          { id: 'gate-exit', x: 27, y: 2, open: false, kind: 'soul' }
+        ],
+        levers: [
+          { id: 'lever-entry', x: 5, y: 10, mode: 'toggle', state: false, gate: 'gate-entry', label: '内厅闸拉杆' }
+        ],
+        nestEntrances: [
+          { x: 17, y: 10, to: 1, label: '压桥内厅' }
+        ],
+        soulSwitches: [
+          { id: 'elev-rune', x: 21, y: 6, mode: 'toggle', state: false, elevator: 'elev', step: -1, wrap: true, label: '电梯魂印' }
+        ],
+        coins: [
+          { x: 3, y: 10 },
+          { x: 13, y: 10 },
+          { x: 28, y: 6 }
+        ]
+      },
+      {
+        label: '压桥内厅',
+        nested: true,
+        map: MAPS.nestedBridgeInner,
+        start: { x: 2, y: 7 },
+        nestExits: [{ x: 26, y: 7 }],
+        plates: [{ id: 'plate', x: 5, y: 8 }],
+        bridges: [
+          { id: 'bridge', x: 8, y: 8, w: 4, plate: 'plate', lock: 'rune-bridge' }
+        ],
+        gates: [
+          { id: 'gate-inner', x: 21, y: 7, open: false, kind: 'soul' }
+        ],
+        soulSwitches: [
+          { id: 'rune-bridge', x: 9, y: 4, mode: 'toggle', state: false, bridge: 'bridge', label: '桥锁魂印' },
+          { id: 'inner-I', x: 14, y: 7, mode: 'toggle', state: false, orderGroup: 'inner-seq', order: 1, label: '内厅·Ⅰ序魂印' },
+          { id: 'inner-II', x: 18, y: 5, mode: 'toggle', state: false, orderGroup: 'inner-seq', order: 2, label: '内厅·Ⅱ序魂印' },
+          { id: 'core', x: 24, y: 4, mode: 'oneshot', state: false, parentGate: 'gate-exit', label: '归门魂印' }
+        ],
+        orderGroups: {
+          'inner-seq': { gate: 'gate-inner', nodes: ['inner-I', 'inner-II'] }
+        },
+        coins: [
+          { x: 4, y: 7 },
+          { x: 13, y: 7 }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: '27',
+    act: 4,
+    name: '万象归门',
+    coinGoal: 5,
+    blurb: '让镜门、电梯、巡逻者、暗窗与两套符阵，在最后一间回廊里合流。',
+    rooms: [
+      {
+        label: '万象外层',
+        map: MAPS.finalOuter,
+        start: { x: 2, y: 10 },
+        exits: [{ x: 22, y: 2 }],
+        elevators: [
+          { id: 'elev', x: 18, w: 3, stops: [3, 7, 11], index: 2 }
+        ],
+        warps: [
+          { pair: 'A', x: 4, y: 10 },
+          { pair: 'A', x: 4, y: 6 }
+        ],
+        gates: [
+          { id: 'gate-mid', x: 13, y: 6, open: false, kind: 'body' },
+          { id: 'gate-seq', x: 21, y: 2, open: false, kind: 'soul' }
+        ],
+        nestEntrances: [
+          { x: 10, y: 6, to: 1, label: '微光内室' }
+        ],
+        soulSwitches: [
+          { id: 'elev-rune', x: 16, y: 5, mode: 'toggle', state: false, elevator: 'elev', step: -1, wrap: true, label: '电梯魂印' },
+          { id: 'seq-I', x: 3, y: 9, mode: 'toggle', state: false, orderGroup: 'seq', order: 1, label: 'Ⅰ序魂印' },
+          { id: 'seq-II', x: 7, y: 5, mode: 'toggle', state: false, orderGroup: 'seq', order: 2, label: 'Ⅱ序魂印' },
+          { id: 'seq-III', x: 12, y: 2, mode: 'toggle', state: false, orderGroup: 'seq', order: 3, label: 'Ⅲ序魂印' }
+        ],
+        orderGroups: {
+          seq: { gate: 'gate-seq', nodes: ['seq-I', 'seq-II', 'seq-III'] }
+        },
+        monsters: [
+          { id: 'patrol-top', x: 10, y: 3, dir: 1, speed: 1.45, minX: 4, maxX: 15, label: '终巡者' }
+        ],
+        coins: [
+          { x: 1, y: 10 },
+          { x: 9, y: 6 },
+          { x: 15, y: 2 },
+          { x: 20, y: 2 }
+        ]
+      },
+      {
+        label: '微光内室',
+        nested: true,
+        map: MAPS.finalInner,
+        start: { x: 17, y: 6 },
+        nestExits: [{ x: 22, y: 6 }],
+        gates: [
+          { id: 'gate-core', x: 18, y: 6, open: false, kind: 'soul' }
+        ],
+        boxes: [
+          { id: 'crate-1', x: 15.5, y: 7 }
+        ],
+        windows: [
+          { id: 'window-1', x: 10, y: 5 }
+        ],
+        soulSwitches: [
+          { id: 'inner-I', x: 12, y: 5, mode: 'toggle', state: false, orderGroup: 'inner-seq', order: 1, label: '内厅·Ⅰ序魂印' },
+          { id: 'inner-II', x: 15, y: 3, mode: 'toggle', state: false, orderGroup: 'inner-seq', order: 2, label: '内厅·Ⅱ序魂印' },
+          { id: 'core', x: 20, y: 2, mode: 'oneshot', state: false, parentGate: 'gate-mid', label: '归门魂印' }
+        ],
+        orderGroups: {
+          'inner-seq': { gate: 'gate-core', nodes: ['inner-I', 'inner-II'] }
+        },
+        coins: [
+          { x: 19, y: 6 },
+          { x: 21, y: 6 }
+        ]
+      }
+    ]
   }
 ];
 
@@ -3047,6 +4496,130 @@ LEVELS[5].rooms[1].label = '左路 · 桥与锁';
 LEVELS[5].rooms[1].exits = [{ x: 20, y: 8 }];
 LEVELS[5].rooms[2].exits = [{ x: 20, y: 3 }];
 for (let actOneIndex = 0; actOneIndex < 6; actOneIndex += 1) LEVELS[actOneIndex].act = 1;
+
+/* The first three acts are lessons. Each tutorial level lists the actual
+   controls and their local purpose; Act IV and later acts do not use these. */
+const LESSON_OPS = {
+  '01': [
+    { keys: ['←', '→'], text: '人形行走（贴地、不会跳）' },
+    { keys: ['F'], text: '转形：人形 ⇄ 灵魂' },
+    { keys: ['空格'], text: '靠近后使用技能：拉杆 / 魂印' },
+    { keys: ['↑', '↓'], text: '灵魂四向穿行，可穿墙（6 格内）' },
+    { keys: ['R'], text: '重试本房间' }
+  ],
+  '02': [
+    { keys: ['←', '→'], text: '走上压板，让断桥伸出' },
+    { keys: ['F'], text: '让肉体留在压板上，灵魂离体' },
+    { keys: ['↑', '↓', '←', '→'], text: '灵魂飞向桥锁魂印' },
+    { keys: ['空格'], text: '触发魂印，锁住吊桥' },
+    { keys: ['R'], text: '重试本房间' }
+  ],
+  '03': [
+    { keys: ['F'], text: '转形成灵魂' },
+    { keys: ['↑', '↓', '←', '→'], text: '飞向升降魂印' },
+    { keys: ['空格'], text: '触发魂印：升降台换向' },
+    { keys: ['←', '→'], text: '人形走上或走下平台' },
+    { keys: ['R'], text: '重试本房间' }
+  ],
+  '04': [
+    { keys: ['←', '→'], text: '站上高层升降台' },
+    { keys: ['F'], text: '离体去找高处魂印' },
+    { keys: ['空格'], text: '触发魂印；机关运行期间所有输入锁定' },
+    { keys: ['R'], text: '重试本房间' }
+  ],
+  '05': [
+    { keys: ['F'], text: '转形成灵魂' },
+    { keys: ['↑', '↓', '←', '→'], text: '四向穿行' },
+    { keys: ['空格'], text: '二选一：两枚一次性魂印共用一次机会' },
+    { keys: ['←', '→'], text: '选左路或右路；由你决定' },
+    { keys: ['R'], text: '重试本房间' }
+  ],
+  '06': [
+    { keys: ['F'], text: '转形' },
+    { keys: ['←', '→'], text: '行走 / 走入支线' },
+    { keys: ['空格'], text: '使用机关：拉杆 / 魂印' },
+    { keys: ['↑', '↓', '←', '→'], text: '灵魂穿行' },
+    { keys: ['R'], text: '重试本房间' }
+  ],
+  '07': [
+    { keys: ['←', '→'], text: '踏上电梯轿厢，往左可下轿' },
+    { keys: ['F'], text: '站定后离体去碰电梯魂印' },
+    { keys: ['↑', '↓', '←', '→'], text: '灵魂飞向墙中的魂印' },
+    { keys: ['空格'], text: '触发电梯魂印：上行一层，到顶回底层' },
+    { keys: ['R'], text: '重试本房间' }
+  ],
+  '08': [
+    { keys: ['←', '→'], text: '人形走入镜门，同色门环互相传送' },
+    { keys: ['F'], text: '转形成灵魂（灵魂不能使用镜门）' },
+    { keys: ['空格'], text: '触发上层闸门魂印' },
+    { keys: ['R'], text: '重试本房间' }
+  ],
+  '09': [
+    { keys: ['←', '→'], text: '人形走入嵌套门' },
+    { keys: ['F'], text: '转形成灵魂' },
+    { keys: ['空格'], text: '触碰内厅魂印或归门魂印' },
+    { keys: ['←', '→'], text: '走回返回门，回到外层' },
+    { keys: ['R'], text: '重试本房间' }
+  ],
+  '10': [
+    { keys: ['←', '→'], text: '踏上电梯，按需走离或留在轿厢上' },
+    { keys: ['F'], text: '转形成灵魂' },
+    { keys: ['空格'], text: '触发电梯魂印或顺序魂印（从 Ⅰ 开始）' },
+    { keys: ['↑', '↓', '←', '→'], text: '灵魂四向穿行' },
+    { keys: ['R'], text: '重试本房间' }
+  ],
+  '11': [
+    { keys: ['F'], text: '转形成灵魂' },
+    { keys: ['←', '→'], text: '走入镜门与嵌套门' },
+    { keys: ['空格'], text: '触发魂印、电梯与归门魂印' },
+    { keys: ['↑', '↓', '←', '→'], text: '灵魂四向穿行' },
+    { keys: ['R'], text: '重试本房间' }
+  ],
+  '12': [
+    { keys: ['←', '→'], text: '人形行走；接触巡逻者会立刻失败' },
+    { keys: ['F'], text: '转形成灵魂（灵魂可安全穿过巡逻者）' },
+    { keys: ['空格'], text: '使用实体拉杆或魂印' },
+    { keys: ['↑', '↓', '←', '→'], text: '灵魂穿行到巡逻区内侧' },
+    { keys: ['R'], text: '失败后从本关起点重来' }
+  ],
+  '13': [
+    { keys: ['←', '→'], text: '停在安全区，观察巡逻者踏上轿厢' },
+    { keys: ['F'], text: '转形成灵魂' },
+    { keys: ['空格'], text: '等它站上轿厢后，触发电梯魂印' },
+    { keys: ['↑', '↓', '←', '→'], text: '灵魂四向穿行' },
+    { keys: ['R'], text: '重试本关' }
+  ],
+  '14': [
+    { keys: ['←', '→'], text: '人形走入同色镜门往返' },
+    { keys: ['F'], text: '转形成灵魂；灵魂不会触发镜门' },
+    { keys: ['空格'], text: '拉下拉杆或触发魂印' },
+    { keys: ['↑', '↓', '←', '→'], text: '灵魂四向穿行' },
+    { keys: ['R'], text: '重试本关' }
+  ],
+  '15': [
+    { keys: ['←', '→'], text: '持续按住方向键，推动两格高的箱子' },
+    { keys: ['F'], text: '熄光后才能转形成灵魂' },
+    { keys: ['空格'], text: '触发魂印或拉杆；实体开关只认人形' },
+    { keys: ['R'], text: '推错箱子时重试本关' }
+  ],
+  '16': [
+    { keys: ['←', '→'], text: '把箱子推入断口，松手等它落稳成桥' },
+    { keys: ['F'], text: '转形成灵魂，观察巡逻者' },
+    { keys: ['空格'], text: '当它向右走时拉下拉杆' },
+    { keys: ['R'], text: '重试本关' }
+  ],
+  '17': [
+    { keys: ['←', '→'], text: '踏入门环；传送后先离开，才能再次使用' },
+    { keys: ['F'], text: '转形成灵魂，可安全穿过巡逻者' },
+    { keys: ['空格'], text: '触发电梯魂印或使用拉杆' },
+    { keys: ['↑', '↓', '←', '→'], text: '灵魂四向穿行' },
+    { keys: ['R'], text: '失败或推错时重试本关' }
+  ]
+};
+
+for (const tutorialLevel of LEVELS) {
+  if ((tutorialLevel.act || 1) <= 3) tutorialLevel.ops = LESSON_OPS[tutorialLevel.id] || [];
+}
 
 
 /* ============================================================
@@ -3179,6 +4752,11 @@ const Sound = {
   fall() {
     audioTone(420, { to: 80, dur: 0.34, type: 'sawtooth', vol: 0.03 });
   },
+  fail() {
+    audioTone(196, { to: 72, dur: 0.42, type: 'sawtooth', vol: 0.038 });
+    audioTone(148, { to: 58, dur: 0.52, type: 'square', vol: 0.022, delay: 0.08 });
+    audioTone(392, { to: 110, dur: 0.24, type: 'triangle', vol: 0.024, delay: 0.03 });
+  },
   deny() {
     audioTone(150, { to: 120, dur: 0.09, type: 'square', vol: 0.022 });
   },
@@ -3247,8 +4825,13 @@ const state = {
   soul: null,
   frozenLeft: 0,
   completed: false,
+  failed: false,
+  failBy: null,
+  failures: 0,
+  failPulse: 0,
+  pushHoldDir: null,
   resetting: false,
-  stats: { time: 0, switches: 0 },
+  stats: { time: 0, switches: 0, monsterRides: 0 },
   target: null,
   particles: [],
   dust: [],
@@ -3256,6 +4839,7 @@ const state = {
   collectedCoins: new Set(),
   nearBlockedExit: false,
   roomStack: [],
+  nestedRooms: {},
   warpArmed: true,
   nestArmed: true,
   selectAct: 1,
@@ -3301,6 +4885,9 @@ function buildRoom(def) {
   room.nestEntrances = room.nestEntrances || [];
   room.nestExits = room.nestExits || [];
   room.orderGroups = room.orderGroups || {};
+  room.monsters = room.monsters || [];
+  room.boxes = room.boxes || [];
+  room.windows = room.windows || [];
 
   for (const gate of room.gates) gate.anim = gate.open ? 1 : 0;
   for (const lift of room.lifts) {
@@ -3332,12 +4919,36 @@ function buildRoom(def) {
     elevator.duration = 0;
     elevator.targetIndex = elevator.index;
     elevator.rider = false;
+    elevator.monsterRiders = [];
+    elevator.lastMonsterRiders = [];
     elevator.sparkAcc = 0;
   }
   for (const group of Object.values(room.orderGroups)) {
     group.progress = 0;
     group.done = false;
   }
+  for (const monster of room.monsters) {
+    monster.x = Number.isFinite(monster.x) ? monster.x : room.start.x + 2.5;
+    monster.y = Number.isFinite(monster.y) ? monster.y : room.start.y + 1;
+    monster.dir = monster.dir < 0 ? -1 : 1;
+    monster.speed = Math.max(0.2, Number(monster.speed) || 1.7);
+    monster.riding = null;
+    monster.moving = true;
+    monster.turnPulse = 0;
+    monster.patrolMin = monster.x;
+    monster.patrolMax = monster.x;
+    monster.guardedPortals = [];
+    monster.blockedByBoxes = [];
+  }
+  for (const box of room.boxes) {
+    box.x = Number.isFinite(box.x) ? box.x : room.start.x + 4.5;
+    box.y = Number.isFinite(box.y) ? box.y : room.start.y + 1;
+    box.vy = 0;
+    box.falling = !boxSupportedAt(box, box.x, box.y, room);
+    box.gone = false;
+    box.pushed = 0;
+  }
+  refreshAllMonsterBounds(room);
   return room;
 }
 
@@ -3354,6 +4965,385 @@ function getSoulSwitch(id) { return findIn(state.room.soulSwitches, id); }
 function getBridge(id) { return findIn(state.room.bridges, id); }
 function getPlate(id) { return findIn(state.room.plates, id); }
 function getElevator(id) { return findIn(state.room.elevators, id); }
+
+/* ------------------------------------------------------------
+   Patrol monsters: timing, boundaries, elevators and portal rules
+   ------------------------------------------------------------ */
+
+function monsterStandableAt(tx, y, room) {
+  if (tx < 1 || tx >= room.w - 1) return false;
+  const floorY = Math.round(y);
+  const floorRow = room.rows[floorY];
+  const wallRow = room.rows[floorY - 1];
+  if (!floorRow || !wallRow || wallRow[tx] === '#') return false;
+  let supported = floorRow[tx] === '#';
+  if (!supported) {
+    for (const elevator of room.elevators) {
+      if (Math.abs(elevator.y - y) < 0.12 && tx >= elevator.x && tx < elevator.x + elevator.w) {
+        supported = true;
+        break;
+      }
+    }
+  }
+  if (!supported) {
+    for (const lift of room.lifts) {
+      if (Math.abs(lift.y - y) < 0.12 && tx >= lift.x && tx < lift.x + lift.w) {
+        supported = true;
+        break;
+      }
+    }
+  }
+  if (!supported) {
+    for (const box of room.boxes || []) {
+      if (box.gone || box.falling) continue;
+      if (Math.abs(box.y - BOX_H - y) > 0.12) continue;
+      if (tx + 0.5 > box.x - BOX_W / 2 && tx + 0.5 < box.x + BOX_W / 2) {
+        supported = true;
+        break;
+      }
+    }
+  }
+  return supported;
+}
+
+function monsterWalkSpan(monster, room, y) {
+  const floorY = Math.round(y);
+  let startTile = clamp(Math.floor(monster.x), 1, room.w - 2);
+  if (!monsterStandableAt(startTile, y, room)) {
+    let nearest = null;
+    let nearestDist = Infinity;
+    for (let d = 1; d <= 4; d += 1) {
+      for (const tx of [startTile - d, startTile + d]) {
+        if (tx < 1 || tx >= room.w - 1 || !monsterStandableAt(tx, y, room)) continue;
+        const dist = Math.abs(tx + 0.5 - monster.x);
+        if (dist < nearestDist) {
+          nearest = tx;
+          nearestDist = dist;
+        }
+      }
+      if (nearest !== null) break;
+    }
+    if (nearest === null) return { minX: monster.x, maxX: monster.x };
+    startTile = nearest;
+  }
+  let left = startTile;
+  let right = startTile;
+  while (monsterStandableAt(left - 1, floorY, room)) left -= 1;
+  while (monsterStandableAt(right + 1, floorY, room)) right += 1;
+  return {
+    minX: left + MONSTER_W / 2,
+    maxX: right + 1 - MONSTER_W / 2
+  };
+}
+
+// The effective patrol interval is the authored boundary, narrowed to the
+// floor the monster is standing on and carved by a PORTAL_GUARD radius around
+// every warp on that floor. If a warp lies in the patrol line, the monster
+// turns back before the warp instead of walking into the portal or camping
+// its arrival pad. The split keeps whichever side the monster is already on.
+function patrolBoundsFor(monster, room, y) {
+  const span = monsterWalkSpan(monster, room, y);
+  const authored = Array.isArray(monster.bounds)
+    ? monster.bounds.find((item) => Math.abs(Number(item.y) - y) < 0.05)
+    : null;
+  let lo = authored && Number.isFinite(authored.minX) ? authored.minX : Number(monster.minX);
+  let hi = authored && Number.isFinite(authored.maxX) ? authored.maxX : Number(monster.maxX);
+  if (!Number.isFinite(lo)) lo = span.minX;
+  if (!Number.isFinite(hi)) hi = span.maxX;
+  lo = Math.max(lo, span.minX);
+  hi = Math.min(hi, span.maxX);
+  if (hi < lo) {
+    const held = clamp(monster.x, span.minX, span.maxX);
+    lo = held;
+    hi = held;
+  }
+
+  let intervals = [[lo, hi]];
+  const guardedPortals = [];
+  for (const warp of room.warps) {
+    if (Math.abs(warp.y + 1 - y) > 0.05) continue;
+    const px = warp.x + 0.5;
+    const exMin = px - PORTAL_GUARD;
+    const exMax = px + PORTAL_GUARD;
+    let touched = false;
+    const next = [];
+    for (const [a, b] of intervals) {
+      if (exMax <= a + 0.001 || exMin >= b - 0.001) {
+        next.push([a, b]);
+        continue;
+      }
+      touched = true;
+      if (exMin > a + 0.001) next.push([a, Math.min(b, exMin)]);
+      if (exMax < b - 0.001) next.push([Math.max(a, exMax), b]);
+    }
+    if (touched) {
+      guardedPortals.push({ pair: warp.pair, x: warp.x, y: warp.y, minX: exMin, maxX: exMax });
+    }
+    intervals = next;
+  }
+
+  // A crate resting on this floor is a wall for patrols too: the warden turns
+  // before touching it, exactly as it does at its authored boundary.
+  const blockedByBoxes = [];
+  for (const box of room.boxes || []) {
+    if (box.gone || box.falling || Math.abs(box.y - y) > 0.08) continue;
+    const exMin = box.x - BOX_W / 2 - MONSTER_W / 2 - 0.06;
+    const exMax = box.x + BOX_W / 2 + MONSTER_W / 2 + 0.06;
+    let touched = false;
+    const next = [];
+    for (const [a, b] of intervals) {
+      if (exMax <= a + 0.001 || exMin >= b - 0.001) {
+        next.push([a, b]);
+        continue;
+      }
+      touched = true;
+      if (exMin > a + 0.001) next.push([a, Math.min(b, exMin)]);
+      if (exMax < b - 0.001) next.push([Math.max(a, exMax), b]);
+    }
+    if (touched) blockedByBoxes.push(box.id);
+    intervals = next;
+  }
+
+  let chosen = null;
+  if (intervals.length) {
+    chosen = intervals.find(([a, b]) => monster.x >= a - 0.02 && monster.x <= b + 0.02) || null;
+    if (!chosen) {
+      let bestDistance = Infinity;
+      for (const [a, b] of intervals) {
+        const d = monster.x < a ? a - monster.x : monster.x > b ? monster.x - b : 0;
+        if (d < bestDistance) {
+          chosen = [a, b];
+          bestDistance = d;
+        }
+      }
+    }
+  }
+  return {
+    minX: chosen ? chosen[0] : monster.x,
+    maxX: chosen ? chosen[1] : monster.x,
+    guardedPortals,
+    blockedByBoxes
+  };
+}
+
+function refreshMonsterBounds(monster, room) {
+  const bounds = patrolBoundsFor(monster, room, monster.y);
+  monster.patrolMin = bounds.minX;
+  monster.patrolMax = bounds.maxX;
+  monster.guardedPortals = bounds.guardedPortals;
+  monster.blockedByBoxes = bounds.blockedByBoxes || [];
+  if (monster.x < bounds.minX) monster.x = Math.min(bounds.minX, bounds.maxX);
+  else if (monster.x > bounds.maxX) monster.x = Math.max(bounds.minX, bounds.maxX);
+}
+
+function refreshAllMonsterBounds(room) {
+  if (!room) return;
+  for (const monster of room.monsters) refreshMonsterBounds(monster, room);
+}
+
+function monsterRectAt(monster) {
+  return {
+    x0: monster.x - MONSTER_W / 2,
+    x1: monster.x + MONSTER_W / 2,
+    y0: monster.y - MONSTER_H,
+    y1: monster.y
+  };
+}
+
+function monsterOnElevatorAt(monster, elevator) {
+  if (!monster || !elevator) return false;
+  const overlapsX = monster.x + MONSTER_W / 2 > elevator.x + 0.2
+    && monster.x - MONSTER_W / 2 < elevator.x + elevator.w - 0.2;
+  return overlapsX && Math.abs(monster.y - elevator.y) < 0.16;
+}
+
+function nearestMonsterDistance() {
+  if (!state.room || !state.body || !state.room.monsters.length) return Infinity;
+  const center = bodyCenter();
+  let nearest = Infinity;
+  for (const monster of state.room.monsters) {
+    const nearestX = clamp(center.x, monster.x - MONSTER_W / 2, monster.x + MONSTER_W / 2);
+    const nearestY = clamp(center.y, monster.y - MONSTER_H, monster.y);
+    const dist = distance(center.x, center.y, nearestX, nearestY);
+    if (dist < nearest) nearest = dist;
+  }
+  return nearest;
+}
+
+/* ------------------------------------------------------------
+   Crates, pits and square windows
+   Boxes are 1 tile wide and exactly 2 tiles tall. A square window sits two
+   tiles above its floor; a crate standing on that floor covers its square and
+   blocks the sunlight for the whole layer.
+   ------------------------------------------------------------ */
+
+function boxRectAt(box, x = box.x, y = box.y) {
+  return {
+    x0: x - BOX_W / 2,
+    x1: x + BOX_W / 2,
+    y0: y - BOX_H,
+    y1: y
+  };
+}
+
+function boxSupportedAt(box, x, y, room) {
+  const tx = Math.floor(x);
+  if (tx < 0 || tx >= room.w) return false;
+  const ty = Math.round(y);
+  if (room.rows[ty] && room.rows[ty][tx] === '#') return true;
+  for (const other of room.boxes) {
+    if (other === box || other.gone) continue;
+    if (Math.abs(other.y - BOX_H - y) > 0.12) continue;
+    if (Math.abs(other.x - x) < BOX_W - 0.08) return true;
+  }
+  for (const elevator of room.elevators) {
+    if (Math.abs(elevator.y - y) < 0.12 && x >= elevator.x && x < elevator.x + elevator.w) return true;
+  }
+  for (const lift of room.lifts) {
+    if (Math.abs(lift.y - y) < 0.12 && x >= lift.x && x < lift.x + lift.w) return true;
+  }
+  const bridge = room.bridges.find((item) => item.extended && x >= item.x && x < item.x + item.w && Math.abs(item.y - y) < 0.12);
+  return !!bridge;
+}
+
+function windowFloorOf(window) {
+  return window.y + 2;
+}
+
+function windowBlocker(window, room) {
+  const floorY = windowFloorOf(window);
+  for (const box of room.boxes) {
+    if (!box || box.gone) continue;
+    if (Math.abs(box.y - floorY) > 0.2) continue;
+    const overlap = Math.min(box.x + BOX_W / 2, window.x + 1) - Math.max(box.x - BOX_W / 2, window.x);
+    if (overlap >= WINDOW_BLOCK_COVERAGE) return box;
+  }
+  return null;
+}
+
+function floorLightInfo(room, floorY) {
+  const windows = room.windows
+    .filter((window) => Math.abs(windowFloorOf(window) - floorY) < 0.2)
+    .map((window) => {
+      const blocker = windowBlocker(window, room);
+      return {
+        id: window.id,
+        x: window.x,
+        y: window.y,
+        floorY: windowFloorOf(window),
+        blocked: !!blocker,
+        blockerId: blocker ? blocker.id : null
+      };
+    });
+  return {
+    floorY,
+    lit: windows.some((window) => !window.blocked),
+    windows
+  };
+}
+
+function isCurrentFloorLit() {
+  if (!state.room || !state.room.windows || !state.room.windows.length || !state.body) return false;
+  return floorLightInfo(state.room, Math.round(state.body.y)).lit;
+}
+
+function boxHorizontalBlockedAt(box, x, y, room) {
+  const rect = boxRectAt(box, x, y);
+  const x0 = Math.floor(rect.x0 + 1e-5);
+  const x1 = Math.floor(rect.x1 - 1e-5);
+  const y0 = Math.floor(rect.y0 + 1e-5);
+  const y1 = Math.floor(rect.y1 - 1e-5);
+  for (let ty = y0; ty <= y1; ty += 1) {
+    if (ty < 0 || ty >= room.h) continue;
+    for (let tx = x0; tx <= x1; tx += 1) {
+      if (tx >= 0 && tx < room.w && room.rows[ty][tx] === '#') return true;
+    }
+  }
+  for (const gate of room.gates) {
+    if (gate.open) continue;
+    const hit = { x0: gate.x + 0.06, y0: gate.y + 0.02, x1: gate.x + 0.94, y1: gate.y + 1 };
+    if (rectsOverlap(rect, hit)) return true;
+  }
+  for (const other of room.boxes) {
+    if (other === box || other.gone) continue;
+    if (rectsOverlap(rect, boxRectAt(other))) return true;
+  }
+  return false;
+}
+
+function boxLandingSolidsAt(box, x, y, room) {
+  const rect = boxRectAt(box, x, y);
+  const hits = [];
+  const x0 = Math.floor(rect.x0 + 1e-5);
+  const x1 = Math.floor(rect.x1 - 1e-5);
+  const y0 = Math.floor(rect.y0 + 1e-5);
+  const y1 = Math.floor(rect.y1 - 1e-5);
+  for (let ty = y0; ty <= y1; ty += 1) {
+    if (ty < 0 || ty >= room.h) continue;
+    for (let tx = x0; tx <= x1; tx += 1) {
+      if (tx >= 0 && tx < room.w && room.rows[ty][tx] === '#') {
+        hits.push({ x0: tx, y0: ty, x1: tx + 1, y1: ty + 1 });
+      }
+    }
+  }
+  for (const gate of room.gates) {
+    if (gate.open) continue;
+    const hit = { x0: gate.x + 0.06, y0: gate.y + 0.02, x1: gate.x + 0.94, y1: gate.y + 1 };
+    if (rectsOverlap(rect, hit)) hits.push(hit);
+  }
+  for (const other of room.boxes) {
+    if (other === box || other.gone) continue;
+    const hit = boxRectAt(other);
+    if (rectsOverlap(rect, hit)) hits.push(hit);
+  }
+  for (const elevator of room.elevators) {
+    const hit = { x0: elevator.x, y0: elevator.y, x1: elevator.x + elevator.w, y1: elevator.y + 1 };
+    if (rectsOverlap(rect, hit)) hits.push(hit);
+  }
+  for (const lift of room.lifts) {
+    const hit = { x0: lift.x, y0: lift.y, x1: lift.x + lift.w, y1: lift.y + 1 };
+    if (rectsOverlap(rect, hit)) hits.push(hit);
+  }
+  return hits;
+}
+
+function stepBoxFall(box, dy, room) {
+  let remaining = dy;
+  while (remaining > 1e-5 && !box.gone) {
+    const step = Math.min(remaining, 0.08);
+    const nextY = box.y + step;
+    const hits = boxLandingSolidsAt(box, box.x, nextY, room);
+    if (hits.length) {
+      const landY = Math.min(...hits.map((hit) => hit.y0));
+      box.y = Math.max(box.y, Math.min(nextY, landY));
+      box.vy = 0;
+      box.falling = false;
+      const tx = Math.round(box.x * T);
+      const ty = Math.round(box.y * T);
+      spawnBurst(tx / T, ty / T - 0.15, '#f2c987', 8, 0.7, { gravity: -0.15 });
+      Sound.liftStop();
+      if (typeof showToast === 'function') showToast('箱子落稳了');
+      return true;
+    }
+    box.y = nextY;
+    remaining -= step;
+  }
+  if (box.y > room.h + BOX_H) {
+    box.gone = true;
+    box.falling = false;
+    box.vy = 0;
+  }
+  return false;
+}
+
+function updateBoxes(dt) {
+  if (!state.room) return;
+  for (const box of state.room.boxes) {
+    if (box.gone || !box.falling) continue;
+    box.vy = Math.min(BOX_MAX_FALL, box.vy + BOX_GRAVITY * dt);
+    stepBoxFall(box, box.vy * dt, state.room);
+  }
+}
 
 function bodyCenterAt(x, y) {
   return { x, y: y - BH * 0.5 };
@@ -3412,6 +5402,11 @@ function collidingSolidsAt(x, y) {
   for (const elevator of room.elevators) {
     const hit = { x0: elevator.x, y0: elevator.y, x1: elevator.x + elevator.w, y1: elevator.y + 1 };
     if (rectsOverlap(rect, hit)) hits.push(hit);
+  }
+  for (const box of room.boxes || []) {
+    if (box.gone) continue;
+    const hit = boxRectAt(box);
+    if (rectsOverlap(rect, hit)) hits.push({ ...hit, box });
   }
   return hits;
 }
@@ -3490,6 +5485,7 @@ function isInputLockedNow() {
     || !state.room
     || state.modal !== null
     || state.completed
+    || state.failed
     || state.resetting
     || state.frozenLeft > 0
     || isMachineMoving()
@@ -3647,7 +5643,58 @@ function updateParticles(dt) {
    Room loading
    ------------------------------------------------------------ */
 
+// A loaded room is a fresh attempt: its own coins and every nested room that
+// belongs to it go back to their starting state.
+function clearNestedRoomMemory() {
+  for (const index of Object.keys(state.nestedRooms)) {
+    const coinPrefix = `${index}:`;
+    for (const key of [...state.collectedCoins]) {
+      if (key.startsWith(coinPrefix)) state.collectedCoins.delete(key);
+    }
+  }
+  state.nestedRooms = {};
+}
+
+function bodyAtRoomStart(room) {
+  return {
+    x: room.start.x + 0.5,
+    y: room.start.y + 1,
+    vy: 0,
+    onGround: true,
+    facing: 1,
+    walkClock: 0,
+    moving: false
+  };
+}
+
+function placeRoomState(room, index) {
+  state.roomIndex = index;
+  state.room = room;
+  state.control = 'body';
+  state.body = bodyAtRoomStart(room);
+  state.soul = null;
+  state.frozenLeft = 0;
+  state.completed = false;
+  state.failed = false;
+  state.failBy = null;
+  state.failPulse = 0;
+  state.pushHoldDir = null;
+  state.resetting = false;
+  state.stats = { time: 0, switches: 0, monsterRides: 0 };
+  state.target = null;
+  state.trailTimer = 0;
+  state.nearBlockedExit = false;
+  state.warpArmed = true;
+  state.nestArmed = true;
+  state.particles = [];
+  state.frozenHintUntil = 0;
+  state.runId += 1;
+  refreshBridges();
+  refreshAllMonsterBounds(room);
+}
+
 function loadRoom(index) {
+  clearNestedRoomMemory();
   const level = LEVELS[state.levelIndex];
   const room = buildRoom(level.rooms[index]);
   const coinPrefix = `${index}:`;
@@ -3658,32 +5705,7 @@ function loadRoom(index) {
     coin.uid = `${coinPrefix}${coinIndex}`;
     coin.collected = state.collectedCoins.has(coin.uid);
   });
-  state.roomIndex = index;
-  state.room = room;
-  state.control = 'body';
-  state.body = {
-    x: room.start.x + 0.5,
-    y: room.start.y + 1,
-    vy: 0,
-    onGround: true,
-    facing: 1,
-    walkClock: 0,
-    moving: false
-  };
-  state.soul = null;
-  state.frozenLeft = 0;
-  state.completed = false;
-  state.resetting = false;
-  state.stats = { time: 0, switches: 0 };
-  state.target = null;
-  state.trailTimer = 0;
-  state.nearBlockedExit = false;
-  state.warpArmed = true;
-  state.nestArmed = true;
-  state.particles = [];
-  state.frozenHintUntil = 0;
-  state.runId += 1;
-  refreshBridges();
+  placeRoomState(room, index);
 
   const rng = mulberry32(0x51f15 + state.levelIndex * 97 + index * 41);
   state.dust = [];
@@ -3704,6 +5726,16 @@ function loadRoom(index) {
   requestAnimationFrame(fitStage);
 }
 
+// Re-entering a nested room restores the room exactly as it was left: opened
+// gates, lit seals and collected coins stay that way (only the body re-enters
+// at the room's start point, as on the first visit).
+function restoreNestedRoom(index, room) {
+  placeRoomState(room, index);
+  clearInputs();
+  resizeGameCanvas();
+  requestAnimationFrame(fitStage);
+}
+
 /* ------------------------------------------------------------
    Switching forms and using skills
    ------------------------------------------------------------ */
@@ -3713,6 +5745,11 @@ function toggleForm() {
   if (state.control === 'body') {
     if (!state.body.onGround) {
       Sound.deny();
+      return false;
+    }
+    if (isCurrentFloorLit()) {
+      Sound.deny();
+      showToast('阳光直照 · 本层无法使用灵魂，先把箱子推到窗前');
       return false;
     }
     const body = state.body;
@@ -3776,6 +5813,13 @@ function beginElevator(elevator, targetIndex) {
   const body = state.body;
   const overlapsX = body.x + BW / 2 > elevator.x + 0.02 && body.x - BW / 2 < elevator.x + elevator.w - 0.02;
   const rider = overlapsX && Math.abs(body.y - elevator.y) < 0.16;
+  const monsterRiders = [];
+  for (const monster of state.room.monsters) {
+    if (monster.riding) continue;
+    if (!monsterOnElevatorAt(monster, elevator)) continue;
+    monster.riding = elevator.id;
+    monsterRiders.push(monster.id);
+  }
   const energy = Math.abs(toY - elevator.y);
   elevator.moving = true;
   elevator.fromY = elevator.y;
@@ -3784,6 +5828,7 @@ function beginElevator(elevator, targetIndex) {
   elevator.duration = 0.7 + energy * 0.12;
   elevator.targetIndex = targetIndex;
   elevator.rider = rider;
+  elevator.monsterRiders = monsterRiders;
   elevator.sparkAcc = 0;
   releaseMovementInputs();
   Sound.lift(elevator.duration, toY < elevator.fromY);
@@ -3908,6 +5953,11 @@ function useSkill() {
     }
     return activateLever(lever);
   }
+  if (isCurrentFloorLit()) {
+    Sound.deny();
+    showToast('阳光直照 · 本层无法使用灵魂');
+    return false;
+  }
   if (isSoulOutOfRange()) {
     Sound.deny();
     showToast('距离过远：只能转形回到肉体');
@@ -3925,15 +5975,43 @@ function useSkill() {
    Per-frame movement / collisions
    ------------------------------------------------------------ */
 
+function pushBoxBy(box, dx) {
+  const room = state.room;
+  const nextX = box.x + dx;
+  if (boxHorizontalBlockedAt(box, nextX, box.y, room)) return false;
+  box.x = nextX;
+  box.pushed = (box.pushed || 0) + Math.abs(dx);
+  if (!boxSupportedAt(box, box.x, box.y, room)) {
+    // A crate tipped over a ledge drops straight into the tile it entered.
+    // For a single-tile, two-tile-deep pit that lands its 2-high top flush
+    // with the old floor, turning it into a bridge.
+    box.x = clamp(Math.floor(box.x), 1, room.w - 2) + 0.5;
+    box.vy = 0;
+    box.falling = true;
+    state.pushHoldDir = dx > 0 ? 'right' : 'left';
+    showToast('箱子滑进坑里 · 松手后等它落稳');
+  }
+  refreshAllMonsterBounds(room);
+  return true;
+}
+
 function moveBodyX(dx) {
   if (!dx) return;
   const body = state.body;
   const oldX = body.x;
   const nextX = oldX + dx;
-  const hits = collidingSolidsAt(nextX, body.y);
+  let hits = collidingSolidsAt(nextX, body.y);
   if (!hits.length) {
     body.x = nextX;
     return;
+  }
+  const boxHit = hits.find((hit) => hit.box && (dx > 0 ? hit.box.x > oldX : hit.box.x < oldX));
+  if (boxHit && pushBoxBy(boxHit.box, dx)) {
+    hits = collidingSolidsAt(nextX, body.y);
+    if (!hits.length) {
+      body.x = nextX;
+      return;
+    }
   }
   if (dx > 0) {
     const limit = Math.min(...hits.map((h) => h.x0)) - BW / 2 - 0.0005;
@@ -3972,9 +6050,11 @@ function moveBodyY(dy) {
 
 function updateBodyControl(dt) {
   const body = state.body;
+  if (state.pushHoldDir && !isDirDown(state.pushHoldDir)) state.pushHoldDir = null;
   let dx = 0;
   if (isDirDown('left')) dx -= 1;
   if (isDirDown('right')) dx += 1;
+  if ((state.pushHoldDir === 'left' && dx < 0) || (state.pushHoldDir === 'right' && dx > 0)) dx = 0;
   body.moving = dx !== 0;
   if (dx !== 0) {
     body.facing = dx;
@@ -4080,6 +6160,10 @@ function updateElevator(elevator, dt) {
     body.vy = 0;
     body.onGround = true;
   }
+  for (const monster of state.room.monsters) {
+    if (monster.riding !== elevator.id) continue;
+    monster.y = elevator.y;
+  }
   elevator.sparkAcc += dt;
   if (elevator.sparkAcc > 0.07) {
     elevator.sparkAcc = 0;
@@ -4106,6 +6190,19 @@ function updateElevator(elevator, dt) {
       state.body.vy = 0;
       state.body.onGround = true;
     }
+    const carriedMonsters = [];
+    for (const monster of state.room.monsters) {
+      if (monster.riding !== elevator.id) continue;
+      monster.riding = null;
+      monster.y = elevator.y;
+      carriedMonsters.push(monster.id);
+    }
+    if (carriedMonsters.length) {
+      state.stats.monsterRides += 1;
+      elevator.lastMonsterRiders = carriedMonsters;
+      refreshAllMonsterBounds(state.room);
+    }
+    elevator.monsterRiders = [];
     Sound.liftStop();
     spawnBurst(elevator.x + elevator.w / 2, elevator.y + 0.45, '#7cf4e9', 10, 0.85, { gravity: 0.2 });
   }
@@ -4209,7 +6306,7 @@ function triggerWarp(warp) {
 }
 
 function enterNest(entrance) {
-  if (!entrance || state.resetting || state.completed) return false;
+  if (!entrance || state.resetting || state.completed || state.failed) return false;
   state.roomStack.push({
     roomIndex: state.roomIndex,
     room: state.room,
@@ -4222,35 +6319,74 @@ function enterNest(entrance) {
     nestArmed: state.nestArmed,
     nearBlockedExit: state.nearBlockedExit,
     trailTimer: state.trailTimer,
-    dust: state.dust
+    dust: state.dust,
+    entrance: { x: entrance.x, y: entrance.y }
   });
   state.checkpointRoom = entrance.to;
-  loadRoom(entrance.to);
+  const savedRoom = state.nestedRooms[entrance.to];
+  if (savedRoom) {
+    // Re-entering a nested room keeps everything that happened inside it:
+    // collected coins stay gone, opened gates and lit seals stay that way.
+    delete state.nestedRooms[entrance.to];
+    restoreNestedRoom(entrance.to, savedRoom);
+  } else {
+    loadRoom(entrance.to);
+  }
   Sound.portal();
   spawnBurst(state.body.x, state.body.y - BH * 0.5, '#d1bcff', 18, 1.35, { gravity: -0.2 });
   showToast(`进入嵌套 · ${entrance.label || '内厅'}`);
   return true;
 }
 
+// Coming out of a nested room leaves the body on the far side of the nest
+// door (the side it was walking towards when it went in) instead of inside
+// the doorway trigger on the side it entered from.
+function nestExitBody(snapshot) {
+  const entrance = snapshot.entrance;
+  const saved = snapshot.body;
+  if (!entrance) return { body: saved, armed: false };
+  const centerX = entrance.x + 0.5;
+  const offset = saved.x - centerX;
+  // Which side did the body enter from? Use the doorway-relative position,
+  // and fall back to the facing direction if it crossed dead centre.
+  const dir = Math.abs(offset) > 0.05 ? (offset < 0 ? 1 : -1) : (saved.facing < 0 ? -1 : 1);
+  const body = { ...saved, x: centerX + dir * (NEST_RADIUS + 0.32), vy: 0, onGround: true };
+  const center = bodyCenterAt(body.x, body.y);
+  const blocked = body.x - BW / 2 < 0.5
+    || body.x + BW / 2 > state.room.w - 0.5
+    || collidingSolidsAt(body.x, body.y).length > 0
+    || state.room.nestEntrances.some((n) => distance(center.x, center.y, n.x + 0.5, n.y + 0.5) <= NEST_RADIUS)
+    || state.room.warps.some((w) => distance(center.x, center.y, w.x + 0.5, w.y + 0.5) <= WARP_RADIUS);
+  if (blocked) return { body: saved, armed: false };
+  return { body, armed: true };
+}
+
 function exitNest() {
   if (!state.roomStack.length || state.resetting || state.completed) return false;
   const innerStats = { ...state.stats };
+  const nestedIndex = state.roomIndex;
+  const nestedRoom = state.room;
   const snapshot = state.roomStack.pop();
+  state.nestedRooms[nestedIndex] = nestedRoom;
   state.room = snapshot.room;
   state.roomIndex = snapshot.roomIndex;
   state.control = snapshot.control || 'body';
-  state.body = snapshot.body;
+  const exitBody = nestExitBody(snapshot);
+  state.body = exitBody.body;
   state.soul = snapshot.soul;
   state.checkpointRoom = snapshot.checkpointRoom;
   state.stats = {
     time: snapshot.stats.time + innerStats.time,
-    switches: snapshot.stats.switches + innerStats.switches
+    switches: snapshot.stats.switches + innerStats.switches,
+    monsterRides: (snapshot.stats.monsterRides || 0) + (innerStats.monsterRides || 0)
   };
   state.warpArmed = snapshot.warpArmed;
-  state.nestArmed = false;
+  state.nestArmed = exitBody.armed;
   state.nearBlockedExit = false;
   state.frozenLeft = 0;
   state.completed = false;
+  state.failed = false;
+  state.failBy = null;
   state.resetting = false;
   state.target = null;
   state.trailTimer = snapshot.trailTimer || 0;
@@ -4267,7 +6403,7 @@ function exitNest() {
 }
 
 function updateSpatialTransitions() {
-  if (state.control !== 'body' || state.completed || state.resetting) return false;
+  if (state.control !== 'body' || state.completed || state.resetting || state.failed) return false;
   const overWarp = warpAtBody();
   const overNest = nestEntranceAtBody();
   if (!state.warpArmed && !overWarp) state.warpArmed = true;
@@ -4279,7 +6415,7 @@ function updateSpatialTransitions() {
 }
 
 function enterPortal(portal) {
-  if (state.resetting || state.completed) return;
+  if (state.resetting || state.completed || state.failed) return;
   Sound.portal();
   spawnBurst(portal.x + 0.5, portal.y + 0.5, '#c2a7ff', 20, 1.7, { gravity: -0.2 });
   state.checkpointRoom = portal.to;
@@ -4288,15 +6424,102 @@ function enterPortal(portal) {
   showToast(`进入 ${portal.label}`);
 }
 
+function updateMonsters(dt) {
+  if (!state.room) return;
+  for (const monster of state.room.monsters) {
+    if (monster.riding) continue;
+    refreshMonsterBounds(monster, state.room);
+    const step = monster.speed * dt;
+    let nextX = monster.x + monster.dir * step;
+    let turned = false;
+    if (nextX >= monster.patrolMax) {
+      nextX = monster.patrolMax;
+      monster.dir = -1;
+      turned = true;
+    } else if (nextX <= monster.patrolMin) {
+      nextX = monster.patrolMin;
+      monster.dir = 1;
+      turned = true;
+    }
+    monster.x = nextX;
+    monster.moving = true;
+    if (turned) {
+      monster.turnPulse = 1;
+      spawnBurst(monster.x, monster.y - MONSTER_H * 0.82, '#ff8f96', 3, 0.42, { gravity: -0.16 });
+    } else {
+      monster.turnPulse = Math.max(0, monster.turnPulse - dt * 3.5);
+    }
+  }
+}
+
+function checkMonsterContact() {
+  if (!state.room || !state.body || state.failed) return false;
+  const bodyRect = bodyRectAt(state.body.x, state.body.y);
+  for (const monster of state.room.monsters) {
+    if (!rectsOverlap(bodyRect, monsterRectAt(monster))) continue;
+    triggerMonsterFail(monster);
+    return true;
+  }
+  return false;
+}
+
+// Contact with the physical body is fatal. The soul has no hitbox and never
+// calls this check, so it can pass straight through a patrol unharmed.
+function triggerMonsterFail(monster) {
+  if (!monster || state.failed || state.completed || state.resetting || state.scene !== 'game') return false;
+  state.failed = true;
+  state.failBy = monster.id;
+  state.failures += 1;
+  state.failPulse = 1;
+  state.target = null;
+  releaseMovementInputs();
+  clearInputs();
+  Sound.fail();
+  spawnBurst(monster.x, monster.y - MONSTER_H * 0.58, '#ff788d', 22, 1.45, { gravity: -0.22 });
+  showToast(`被${monster.label || '巡逻者'}碰到 · 本关失败，需要重来`);
+  const runId = state.runId;
+  const failCount = state.failures;
+  setTimeout(() => {
+    if (
+      state.runId === runId
+      && state.failed
+      && state.failures === failCount
+      && state.scene === 'game'
+      && state.modal === null
+    ) {
+      showFailModal();
+    }
+  }, 420);
+  return true;
+}
+
+function banishSoulBySun() {
+  if (state.control !== 'soul' || !state.soul) return;
+  spawnBurst(state.soul.x, state.soul.y, '#ffe3a6', 16, 1.15, { gravity: -0.25 });
+  state.control = 'body';
+  state.soul = null;
+  releaseMovementInputs();
+  Sound.switchIn();
+  showToast('阳光照进回廊 · 灵魂被迫回体');
+  refreshBridges();
+}
+
 function updateGame(dt) {
   const room = state.room;
-  if (!room) return;
+  if (!room || state.failed) return;
   state.stats.time += dt;
 
   updateGateVisuals(dt);
 
   if (state.frozenLeft > 0) {
     state.frozenLeft = Math.max(0, state.frozenLeft - dt);
+    updateParticles(dt);
+    return;
+  }
+
+  updateBoxes(dt);
+  if (state.control === 'soul' && state.soul && isCurrentFloorLit()) {
+    banishSoulBySun();
     updateParticles(dt);
     return;
   }
@@ -4309,16 +6532,26 @@ function updateGame(dt) {
       if (elevator.moving) updateElevator(elevator, dt);
     }
     collectCoins();
+    checkMonsterContact();
     updateParticles(dt);
     return;
   }
 
   if (state.control === 'body') updateBodyControl(dt);
   else updateSoulControl(dt);
+  if (state.completed || state.resetting) {
+    updateParticles(dt);
+    return;
+  }
 
+  updateMonsters(dt);
   refreshBridges();
   collectCoins();
   if (state.completed || state.resetting) {
+    updateParticles(dt);
+    return;
+  }
+  if (checkMonsterContact()) {
     updateParticles(dt);
     return;
   }
@@ -4333,6 +6566,7 @@ function updateGame(dt) {
 function updateVisualsOnly(dt) {
   if (!state.room) return;
   updateGateVisuals(dt);
+  if (state.failed && state.failPulse > 0) state.failPulse = Math.max(0, state.failPulse - dt * 2.4);
   updateParticles(dt);
   if (state.control === 'soul' && state.soul && state.frozenLeft === 0 && !isMachineMoving() && !isSoulOutOfRange()) {
     state.trailTimer -= dt;
@@ -4347,7 +6581,7 @@ function updateVisualsOnly(dt) {
 }
 
 function triggerFall() {
-  if (state.resetting || state.completed) return;
+  if (state.resetting || state.completed || state.failed) return;
   state.resetting = true;
   releaseMovementInputs();
   Sound.fall();
@@ -4364,7 +6598,7 @@ function triggerFall() {
 }
 
 function completeLevel() {
-  if (state.completed) return;
+  if (state.completed || state.failed) return;
   state.completed = true;
   releaseMovementInputs();
   state.particles = [];
@@ -4525,13 +6759,113 @@ function initArt() {
     soulFrames.push(canvas);
   }
 
+  // The patrol warden: a hooded lantern-bearer in plum and ember red. Two
+  // frames give it a deliberate, stalking gait; its lantern is drawn into the
+  // sprite so the facing direction reads clearly at game scale.
+  const monsterFrames = [];
+  for (let frame = 0; frame < 2; frame += 1) {
+    const canvas = makeCanvas(20, 26);
+    const g = canvas.getContext('2d');
+    const R = (x, y, w, h, color) => {
+      g.fillStyle = color;
+      g.fillRect(x, y, w, h);
+    };
+    const bob = frame;
+    const outline = '#120b21';
+    const cloak = '#382348';
+    const mid = '#5a3360';
+    const hi = '#845075';
+    const deep = '#251637';
+    const face = '#130b20';
+    const bone = '#d9c0a7';
+    const boneDark = '#8d7087';
+    const eye = '#ff596c';
+    const ember = '#ffd58a';
+
+    // Horns sit behind the hood.
+    R(4, 1 + bob, 2, 2, bone);
+    R(4, 3 + bob, 2, 3, boneDark);
+    R(5, 5 + bob, 2, 2, bone);
+    R(14, 1 + bob, 2, 2, bone);
+    R(14, 3 + bob, 2, 3, boneDark);
+    R(13, 5 + bob, 2, 2, bone);
+
+    // Hood, face opening and cloak silhouette.
+    R(7, 3 + bob, 6, 3, outline);
+    R(5, 5 + bob, 10, 4, outline);
+    R(3, 8 + bob, 14, 6, outline);
+    R(4, 13 + bob, 12, 6, outline);
+    R(5, 18, 10, 5, outline);
+    R(7, 4 + bob, 6, 2, cloak);
+    R(5, 6 + bob, 10, 4, cloak);
+    R(4, 9 + bob, 12, 6, cloak);
+    R(5, 14 + bob, 10, 5, cloak);
+    R(6, 19, 8, 4, cloak);
+
+    // Plum highlights and deep folds.
+    R(6, 6 + bob, 2, 4, mid);
+    R(5, 11 + bob, 2, 5, mid);
+    R(7, 20, 2, 2, mid);
+    R(9, 13 + bob, 1, 5, deep);
+    R(11, 14 + bob, 1, 5, deep);
+    R(12, 6 + bob, 2, 3, hi);
+    R(13, 12 + bob, 2, 2, mid);
+
+    // The recessed hood and two ember-lit eyes.
+    R(6, 8 + bob, 8, 5, face);
+    R(7, 7 + bob, 6, 1, face);
+    R(7, 10 + bob, 2, 2, eye);
+    R(11, 10 + bob, 2, 2, eye);
+    R(7, 9 + bob, 2, 1, outline);
+    R(11, 9 + bob, 2, 1, outline);
+    R(8, 11 + bob, 1, 1, ember);
+    R(11, 11 + bob, 1, 1, ember);
+    R(9, 12 + bob, 2, 1, '#562039');
+
+    // Left arm and hand.
+    R(3, 13 + bob, 2, 6, outline);
+    R(4, 14 + bob, 2, 5, cloak);
+    R(2, 18 + bob, 2, 2, boneDark);
+
+    // Lantern chain, arm, cage and flame on the leading side.
+    const ly = bob ? 1 : 0;
+    R(15, 12 + ly, 1, 4, boneDark);
+    R(15, 14 + ly, 2, 3, outline);
+    R(16, 15 + ly, 2, 5, mid);
+    R(15, 16 + ly, 4, 2, '#6b3c3e');
+    R(16, 16 + ly, 3, 5, outline);
+    R(16, 17 + ly, 2, 3, ember);
+    R(17, 17 + ly, 1, 2, eye);
+    R(15, 21 + ly, 4, 1, boneDark);
+    R(17, 15 + ly, 1, 1, bone);
+
+    // Chain belt, gem and ragged hem.
+    R(5, 17 + bob, 10, 1, boneDark);
+    R(9, 17 + bob, 2, 2, eye);
+    R(10, 17 + bob, 1, 1, ember);
+    R(5 + frame, 22, 2, 2, outline);
+    R(9, 22, 2, 3, outline);
+    R(13 - frame, 21, 2, 3, outline);
+    R(6 + frame, 22, 1, 1, mid);
+    R(13 - frame, 21, 1, 2, mid);
+
+    // Boots.
+    R(6 + frame, 23, 4, 3, outline);
+    R(12 - frame, 22 + (frame ? 1 : 0), 3, 4 - (frame ? 1 : 0), outline);
+    R(7 + frame, 24, 2, 1, '#4a2e55');
+    R(12 - frame, 24, 2, 1, '#4a2e55');
+
+    monsterFrames.push(canvas);
+  }
+
   sprites = {
     human: {
       idle: spriteFromRows(humanIdle, humanPalette),
       walk: spriteFromRows(humanWalk, humanPalette),
       dormant: spriteFromRows(humanDormant, humanPalette)
     },
-    soul: soulFrames
+    soul: soulFrames,
+    monster: monsterFrames
   };
 }
 
@@ -5190,6 +7524,334 @@ function drawElevators(ctx, room, clock) {
   }
 }
 
+function drawSunlight(ctx, room, clock) {
+  if (!room.windows || !room.windows.length) return;
+  const w = room.w * T;
+  const floors = [...new Set(room.windows.map((window) => windowFloorOf(window)))];
+  for (const floorY of floors) {
+    const info = floorLightInfo(room, floorY);
+    if (!info.lit) continue;
+    const top = Math.max(0, (floorY - 3) * T);
+    const bottom = floorY * T;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, top, w, bottom - top);
+    ctx.clip();
+    const wash = ctx.createLinearGradient(0, top, 0, bottom);
+    wash.addColorStop(0, 'rgba(255, 204, 116, 0.035)');
+    wash.addColorStop(0.62, 'rgba(255, 208, 124, 0.105)');
+    wash.addColorStop(1, 'rgba(255, 218, 143, 0.2)');
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, top, w, bottom - top);
+
+    for (const window of info.windows) {
+      if (window.blocked) continue;
+      const wx = (window.x + 0.5) * T;
+      const wy = (window.y + 0.5) * T;
+      for (const dir of [-1, 1]) {
+        for (let beam = 0; beam < 3; beam += 1) {
+          const offset = beam * 17;
+          ctx.fillStyle = `rgba(255, 218, 136, ${0.046 - beam * 0.009})`;
+          ctx.beginPath();
+          ctx.moveTo(wx + dir * (10 + offset), wy + 3);
+          ctx.lineTo(wx + dir * (25 + offset), wy + 9);
+          ctx.lineTo(wx + dir * (w * 0.56 + 40 + offset), bottom + 12 + beam * 9);
+          ctx.lineTo(wx + dir * (w * 0.56 + 4 + offset), bottom + 18 + beam * 9);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      // Drifting sun motes make the lit layer readable even when standing still.
+      for (let i = 0; i < 15; i += 1) {
+        const mx = ((hash2(window.x * 17 + i, floorY * 31 + i) * room.w + clock * (0.08 + (i % 3) * 0.03)) % room.w) * T;
+        const my = top + 8 + ((hash2(i * 23 + 5, floorY * 13 + i) * (bottom - top - 12) + Math.sin(clock * 1.4 + i) * 3 + 200) % Math.max(12, bottom - top - 12));
+        ctx.globalAlpha = 0.28 + 0.25 * (0.5 + 0.5 * Math.sin(clock * 2.2 + i * 1.7));
+        ctx.fillStyle = i % 3 === 0 ? '#fff5cd' : '#ffd183';
+        ctx.fillRect(Math.round(mx), Math.round(my), i % 4 === 0 ? 2 : 1, 1);
+      }
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+
+  // Square 1x1 windows; an unblocked one shines, a blocked one shows dim glass
+  // behind the crate that is drawn later over it.
+  for (const window of room.windows) {
+    const blocked = !!windowBlocker(window, room);
+    const px = window.x * T;
+    const py = window.y * T;
+    const cx = px + T / 2;
+    const cy = py + T / 2;
+    if (!blocked) {
+      const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 37);
+      glow.addColorStop(0, 'rgba(255, 228, 157, 0.5)');
+      glow.addColorStop(0.5, 'rgba(255, 190, 103, 0.16)');
+      glow.addColorStop(1, 'rgba(255, 190, 103, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(px - 28, py - 28, T + 56, T + 56);
+    }
+    fillPx(ctx, px, py, T, T, blocked ? '#161326' : '#5c3f34');
+    fillPx(ctx, px + 1, py + 1, T - 2, T - 2, blocked ? '#6f6880' : '#ffe6a3');
+    fillPx(ctx, px + 3, py + 3, T - 6, T - 6, blocked ? '#2c3852' : '#f5c36f');
+    if (!blocked) {
+      fillPx(ctx, px + 4, py + 4, T - 8, 2, '#fff4c9');
+      fillPx(ctx, px + 4, py + 4, 2, T - 8, '#fff4c9');
+      fillPx(ctx, px + T - 7, py + 7, 3, T - 10, '#d58a4d');
+      drawPixelDiamond(ctx, cx, cy, 5, '#fff3c4');
+      drawPixelDiamond(ctx, cx, cy, 2, '#ffb65e');
+      for (let i = 0; i < 4; i += 1) {
+        const angle = clock * 0.7 + i * Math.PI / 2;
+        ctx.fillStyle = '#ffe5a4';
+        ctx.fillRect(Math.round(cx + Math.cos(angle) * 9), Math.round(cy + Math.sin(angle) * 9), 1, 1);
+      }
+    } else {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(142, 159, 190, 0.6)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 3; i += 1) {
+        ctx.beginPath();
+        ctx.moveTo(px + 5, py + 8 + i * 5);
+        ctx.lineTo(px + T - 5, py + 14 + i * 4);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // Cross-shaped square framing.
+    fillPx(ctx, Math.round(cx) - 1, py + 1, 2, T - 2, blocked ? '#393248' : '#81543a');
+    fillPx(ctx, px + 1, Math.round(cy) - 1, T - 2, 2, blocked ? '#393248' : '#81543a');
+    fillPx(ctx, px, py, 2, 2, '#22192b');
+    fillPx(ctx, px + T - 2, py, 2, 2, '#22192b');
+    fillPx(ctx, px, py + T - 2, 2, 2, '#22192b');
+    fillPx(ctx, px + T - 2, py + T - 2, 2, 2, '#22192b');
+  }
+}
+
+function drawBoxes(ctx, room, clock) {
+  if (!room.boxes || !room.boxes.length) return;
+  for (const box of room.boxes) {
+    if (box.gone) continue;
+    const px = Math.round((box.x - BOX_W / 2) * T);
+    const py = Math.round((box.y - BOX_H) * T);
+    const pw = Math.round(BOX_W * T);
+    const ph = Math.round(BOX_H * T);
+    const mid = Math.round(px + pw / 2);
+    // Drop shadow under the full two-tile crate.
+    ctx.fillStyle = 'rgba(2, 2, 12, 0.34)';
+    ctx.fillRect(px + 1, py + ph - 2, pw - 2, 3);
+    // Dark outline, wood body, brighter left face and shaded right face.
+    fillPx(ctx, px, py, pw, ph, '#0f0a1c');
+    fillPx(ctx, px + 1, py + 1, pw - 2, ph - 2, '#4f3338');
+    fillPx(ctx, px + 2, py + 2, pw - 4, ph - 4, '#8f5e3f');
+    fillPx(ctx, px + 2, py + 7, 3, ph - 14, '#d1a269');
+    fillPx(ctx, px + pw - 5, py + 8, 3, ph - 16, '#492f32');
+    fillPx(ctx, px + 4, py + 6, pw - 8, 2, '#c79562');
+    // Top and bottom iron bands.
+    fillPx(ctx, px + 1, py + 1, pw - 2, 5, '#302833');
+    fillPx(ctx, px + 1, py + ph - 6, pw - 2, 5, '#302833');
+    fillPx(ctx, px + 3, py + 2, pw - 6, 1, '#b8a78d');
+    fillPx(ctx, px + 3, py + ph - 5, pw - 6, 1, '#7e6c6b');
+    // Two plank seams split the tall cuboid into stacked wooden sections.
+    const seam1 = py + Math.round(ph * 0.36);
+    const seam2 = py + Math.round(ph * 0.69);
+    fillPx(ctx, px + 3, seam1, pw - 6, 1, '#4e3230');
+    fillPx(ctx, px + 3, seam2, pw - 6, 1, '#4e3230');
+    fillPx(ctx, px + 4, seam1 + 1, pw - 8, 1, 'rgba(236, 190, 130, 0.34)');
+    // Iron corner plates and rivets.
+    for (const [cx, cy] of [
+      [px + 3, py + 6], [px + pw - 9, py + 6],
+      [px + 3, py + ph - 12], [px + pw - 9, py + ph - 12]
+    ]) {
+      fillPx(ctx, cx, cy, 6, 6, '#3a2e37');
+      fillPx(ctx, cx + 1, cy + 1, 4, 4, '#967b65');
+      fillPx(ctx, cx + 2, cy + 2, 1, 1, '#ead3a1');
+    }
+    // Centre iron strap with a brass diamond.
+    fillPx(ctx, mid - 2, py + 7, 4, ph - 14, '#34272f');
+    fillPx(ctx, mid - 1, py + 7, 1, ph - 14, '#73595a');
+    drawPixelDiamond(ctx, mid, py + ph / 2, 7, '#201526');
+    drawPixelDiamond(ctx, mid, py + ph / 2, 5, '#e8b572');
+    drawPixelDiamond(ctx, mid, py + ph / 2, 2, '#5e3b2f');
+    // Little glint as the body shoves the crate sideways.
+    if (box.pushed > 0 && !box.falling) {
+      const glint = 0.28 + 0.22 * Math.sin(clock * 4 + box.x);
+      ctx.globalAlpha = glint;
+      fillPx(ctx, px + 5, py + 10, 1, 4, '#ffe8b4');
+      fillPx(ctx, px + 4, py + 11, 3, 1, '#ffe8b4');
+      ctx.globalAlpha = 1;
+    }
+    if (box.falling) {
+      ctx.fillStyle = 'rgba(255, 221, 166, 0.48)';
+      for (let i = 0; i < 3; i += 1) {
+        const fx = px + 6 + i * 7;
+        const fy = py + ph + 3 + Math.round((clock * 34 + i * 7) % 8);
+        fillPx(ctx, fx, fy, 1, 3, 'rgba(255, 221, 166, 0.48)');
+      }
+    }
+  }
+}
+
+function drawMonsterZones(ctx, room, clock) {
+  if (!room.monsters || !room.monsters.length) return;
+  for (const monster of room.monsters) {
+    const y = monster.y * T;
+    const left = monster.patrolMin * T;
+    const right = monster.patrolMax * T;
+    const guarded = monster.guardedPortals && monster.guardedPortals.length > 0;
+    const boxed = monster.blockedByBoxes && monster.blockedByBoxes.length > 0;
+    const zoneColor = guarded ? '255, 184, 121' : boxed ? '255, 170, 115' : '255, 105, 124';
+
+    ctx.save();
+    // A soft warning stain on the floor inside the legal patrol interval.
+    const wash = ctx.createLinearGradient(0, y - 24, 0, y);
+    wash.addColorStop(0, `rgba(${zoneColor}, 0)`);
+    wash.addColorStop(1, `rgba(${zoneColor}, 0.09)`);
+    ctx.fillStyle = wash;
+    ctx.fillRect(left, y - 24, Math.max(2, right - left), 23);
+
+    // Portal guard arcs: drawn at the actual 3.5-tile radius around each warp
+    // on this floor, so the turn-back line is shown rather than just implied.
+    if (guarded) {
+      for (const guard of monster.guardedPortals) {
+        const pcx = (guard.x + 0.5) * T;
+        const pcy = (guard.y + 0.5) * T;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 190, 130, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 5]);
+        ctx.lineDashOffset = -clock * 7;
+        ctx.beginPath();
+        // Only the slice inside this corridor is drawn; otherwise the guard
+        // radius would paint a large circle through the floor below.
+        ctx.rect(0, y - T, room.w * T, T);
+        ctx.clip();
+        ctx.beginPath();
+        ctx.arc(pcx, pcy, PORTAL_GUARD * T, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Boundary rail, end posts and inward-pointing teeth.
+    ctx.strokeStyle = `rgba(${zoneColor}, 0.62)`;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 4]);
+    ctx.lineDashOffset = -clock * 9;
+    ctx.beginPath();
+    ctx.moveTo(left, y - 4);
+    ctx.lineTo(right, y - 4);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (const [px, inward] of [[left, 1], [right, -1]]) {
+      const rx = Math.round(px);
+      ctx.fillStyle = '#160d22';
+      ctx.fillRect(rx - 2, y - 31, 4, 31);
+      ctx.fillStyle = `rgba(${zoneColor}, 0.88)`;
+      ctx.fillRect(rx - 1, y - 28, 2, 24);
+      ctx.fillRect(rx - 2, y - 32, 4, 2);
+      drawPixelDiamond(ctx, rx, y - 36, 4, `rgba(${zoneColor}, 0.95)`);
+      drawPixelDiamond(ctx, rx, y - 36, 2, '#1b1028');
+      // little triangular teeth facing into the patrol interval
+      ctx.fillStyle = `rgba(${zoneColor}, 0.72)`;
+      ctx.fillRect(rx + inward * 3, y - 8, 2, 2);
+      ctx.fillRect(rx + inward * 5, y - 9, 3, 2);
+      ctx.fillRect(rx + inward * 8, y - 10, 2, 2);
+    }
+
+    // Tiny caption in the game canvas' own pixel scale.
+    const label = guarded ? '镜门折返线' : boxed ? '箱前折返 · 巡逻边界' : '巡逻边界';
+    ctx.font = '700 8px "Microsoft YaHei", "PingFang SC", sans-serif';
+    const textW = ctx.measureText(label).width;
+    const mid = (left + right) / 2;
+    const labelY = Math.max(8, Math.round(y - 51));
+    const labelW = textW + 10;
+    const labelCandidates = [
+      mid - labelW / 2,
+      left - labelW - 6,
+      right + 7,
+      6
+    ];
+    const coinNearLabel = (lx) => room.coins.some((coin) => {
+      if (coin.collected) return false;
+      const cx = (coin.x + 0.5) * T;
+      const cy = (coin.y + 0.5) * T;
+      return cx + 11 > lx && cx - 11 < lx + labelW && cy + 11 > labelY && cy - 11 < labelY + 13;
+    });
+    let labelX = clamp(mid - labelW / 2, 6, room.w * T - labelW - 6);
+    for (const candidate of labelCandidates) {
+      const clamped = clamp(candidate, 6, room.w * T - labelW - 6);
+      if (!coinNearLabel(clamped)) {
+        labelX = clamped;
+        break;
+      }
+    }
+    labelX = Math.round(labelX);
+    ctx.fillStyle = 'rgba(10, 7, 22, 0.72)';
+    ctx.fillRect(labelX, labelY, labelW, 12);
+    ctx.fillStyle = `rgba(${zoneColor}, 0.95)`;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, labelX + 5, labelY + 6.5);
+    ctx.restore();
+  }
+}
+
+function drawMonsters(ctx, room, clock) {
+  if (!room.monsters || !room.monsters.length || !sprites) return;
+  for (const monster of room.monsters) {
+    const cx = Math.round(monster.x * T);
+    const feet = Math.round(monster.y * T);
+    const heartY = feet - 13;
+    const glow = ctx.createRadialGradient(cx, heartY, 2, cx, heartY, 44);
+    glow.addColorStop(0, 'rgba(255, 88, 112, 0.22)');
+    glow.addColorStop(0.5, 'rgba(185, 47, 99, 0.09)');
+    glow.addColorStop(1, 'rgba(185, 47, 99, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(cx - 46, heartY - 46, 92, 92);
+
+    // Grounding shadow.
+    ctx.fillStyle = 'rgba(3, 2, 12, 0.4)';
+    ctx.fillRect(cx - 11, feet - 2, 22, 2);
+
+    // Lantern ember motes trailing below the sprite.
+    for (let i = 0; i < 2; i += 1) {
+      const emberX = cx + 7 + Math.sin(clock * 2.1 + i * 2.6 + monster.x) * 4;
+      const emberY = feet - 9 - ((clock * 7 + i * 8) % 16);
+      ctx.globalAlpha = 0.28 + 0.3 * (0.5 + 0.5 * Math.sin(clock * 5 + i));
+      ctx.fillStyle = i ? '#ff8a78' : '#ffd088';
+      ctx.fillRect(Math.round(emberX), Math.round(emberY), i ? 1 : 2, i ? 2 : 1);
+    }
+    ctx.globalAlpha = 1;
+
+    const frame = Math.floor(clock * 5.2 + monster.x * 0.37) % 2;
+    ctx.save();
+    ctx.translate(cx, feet);
+    if (monster.dir < 0) ctx.scale(-1, 1);
+    ctx.drawImage(sprites.monster[frame], -10, -26);
+    ctx.restore();
+
+    // A turn is a readable "tell": a small ember diamond pops over the hood.
+    if (monster.turnPulse > 0.05) {
+      const pulseY = feet - 37 - Math.round(monster.turnPulse * 3);
+      ctx.globalAlpha = Math.min(1, monster.turnPulse * 1.4);
+      drawPixelDiamond(ctx, cx, pulseY, 5, '#ffb171');
+      drawPixelDiamond(ctx, cx, pulseY, 2, '#2a1428');
+      ctx.fillStyle = '#2a1428';
+      ctx.fillRect(cx - 2, pulseY - 1, 1, 3);
+      ctx.fillRect(cx + 1, pulseY - 1, 1, 2);
+      ctx.globalAlpha = 1;
+    }
+
+    if (state.failed && state.failBy === monster.id) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 205, 183, ${0.45 + state.failPulse * 0.5})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, feet - 12, 16 + (1 - state.failPulse) * 10, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
 const WARP_PALETTES = {
   A: { ring: '#bfa4ff', bright: '#78fff2', core: '#2b2c6a' },
   B: { ring: '#ffd28a', bright: '#ff9c82', core: '#633425' },
@@ -5454,6 +8116,8 @@ function renderGame() {
   for (const exit of room.exits) drawExit(ctx, exit, clock, !exitUnlocked);
   for (const portal of room.portals) drawPortal(ctx, portal, clock);
   drawWalls(ctx, room);
+  drawSunlight(ctx, room, clock);
+  drawMonsterZones(ctx, room, clock);
   drawCoins(ctx, room, clock);
   drawBridges(ctx, room);
   drawPlates(ctx, room);
@@ -5464,12 +8128,23 @@ function renderGame() {
   if (state.control === 'soul') drawSoulSwitches(ctx, room, clock);
   drawLifts(ctx, room, clock);
   drawElevators(ctx, room, clock);
+  drawBoxes(ctx, room, clock);
+  drawMonsters(ctx, room, clock);
   if (state.control === 'soul' && state.soul) drawRange(ctx, room, clock);
   if (state.target) drawTargetLink(ctx, state.target, clock);
   drawBody(ctx);
   if (state.control === 'soul' && state.soul) drawSoul(ctx, state.soul);
   drawParticles(ctx);
   drawNestedFrame(ctx, room, clock);
+  if (state.failed) {
+    const pulse = clamp(state.failPulse, 0, 1);
+    const vignette = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.14, w * 0.5, h * 0.5, w * 0.68);
+    vignette.addColorStop(0, 'rgba(90, 8, 33, 0)');
+    vignette.addColorStop(0.7, `rgba(104, 10, 39, ${0.11 + pulse * 0.13})`);
+    vignette.addColorStop(1, `rgba(132, 13, 48, ${0.25 + pulse * 0.25})`);
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, w, h);
+  }
 }
 
 /* ------------------------------------------------------------
@@ -5678,6 +8353,14 @@ function getAct(actId) {
   return ACTS.find((act) => act.id === actId) || ACTS[0];
 }
 
+function isTutorialLevel(level) {
+  return !!(level && getAct(actOf(level)).tutorial);
+}
+
+function tutorialLevelsTotal() {
+  return LEVELS.filter(isTutorialLevel).length;
+}
+
 function indexesOfAct(actId) {
   return LEVELS.map((level, index) => index).filter((index) => actOf(LEVELS[index]) === actId);
 }
@@ -5693,19 +8376,25 @@ function markLevelCompleted(index) {
   updateTitleUI();
 }
 
+function actCountLabel() {
+  const numerals = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+  return ACTS.length >= 2 && ACTS.length <= 10 ? `${numerals[ACTS.length]}幕` : `${ACTS.length} 幕`;
+}
+
 function updateTitleUI() {
   if (!dom.btnPlayText) return;
   const count = completedCount();
   const next = nextPlayableIndex();
+  const actsLabel = actCountLabel();
   if (count === 0) {
     setText(dom.btnPlayText, '开始旅程');
-    setText(dom.titleProgress, `两幕 · 回环 · ${LEVELS.length} 个房间`);
+    setText(dom.titleProgress, `${actsLabel} · 回环 · ${LEVELS.length} 个关卡`);
   } else if (count === LEVELS.length) {
     setText(dom.btnPlayText, '重温回廊');
-    setText(dom.titleProgress, '两幕 · 回环 · 全部房间已完成');
+    setText(dom.titleProgress, `${actsLabel} · 回环 · 全部关卡已完成`);
   } else {
-    setText(dom.btnPlayText, `继续旅程 · 房间 ${pad2(next + 1)}`);
-    setText(dom.titleProgress, `两幕 · 回环 · 已完成 ${count} / ${LEVELS.length}`);
+    setText(dom.btnPlayText, `继续旅程 · 关卡 ${pad2(next + 1)}`);
+    setText(dom.titleProgress, `${actsLabel} · 回环 · 已完成 ${count} / ${LEVELS.length}`);
   }
 }
 
@@ -5720,23 +8409,24 @@ function renderLevelSelect() {
     const actOpen = indexes.some((index) => index <= progress.unlocked);
     const active = act.id === state.selectAct;
     return `<button class="act-tab${active ? ' is-active' : ''}${actOpen ? '' : ' is-locked'}" type="button" data-act="${act.id}" aria-pressed="${active}">
-      <span class="act-tab-main"><span class="act-tab-label">${act.label}</span><span class="act-tab-name">${act.name}</span></span>
+      <span class="act-tab-main"><span class="act-tab-label">${act.label}</span><span class="act-tab-name">${act.name}</span><span class="act-tab-kind">${act.tutorial ? '教学' : '综合'}</span></span>
       <span class="act-tab-meta">${actDone} / ${indexes.length}${actOpen ? '' : ' · 未解锁'}</span>
     </button>`;
   }).join('');
   const activeAct = getAct(state.selectAct);
   const indexes = indexesOfAct(activeAct.id);
   const actOpen = indexes.some((index) => index <= progress.unlocked);
-  dom.actSummary.innerHTML = `<strong>${activeAct.label} · ${activeAct.name}</strong><span>${escapeHtml(activeAct.blurb)}</span>${actOpen ? '' : '<em>完成上一幕的全部房间后，这一幕才会开启。</em>'}`;
+  dom.actSummary.innerHTML = `<strong>${activeAct.label} · ${activeAct.name}</strong><span class="act-mode">${escapeHtml(activeAct.lesson || (activeAct.tutorial ? '教学' : '综合'))}</span><span>${escapeHtml(activeAct.blurb)}</span>${actOpen ? '' : '<em>完成上一幕的全部关卡后，这一幕才会开启。</em>'}`;
   dom.levelGrid.innerHTML = indexes.map((index) => {
     const level = LEVELS[index];
     const unlocked = index <= progress.unlocked;
     const done = progress.completed[index];
     const nextClass = unlocked && !done && index === next ? ' is-next' : '';
-    const classes = `level-card${done ? ' is-done' : ''}${nextClass}`;
+    const classes = `level-card${isTutorialLevel(level) ? '' : ' is-challenge'}${done ? ' is-done' : ''}${nextClass}`;
     const status = done ? '已完成' : unlocked ? '可以进入' : '尚未解锁';
+    const kind = isTutorialLevel(level) ? '教学' : '综合';
     return `<button class="${classes}" type="button" data-level="${index}" data-number="${level.id}"${unlocked ? '' : ' disabled'}>
-      <span class="level-kicker">ROOM ${level.id} · ${done ? 'CLEARED' : unlocked ? 'OPEN' : 'LOCKED'}</span>
+      <span class="level-kicker">${kind}关 ${level.id} · ${done ? 'CLEARED' : unlocked ? 'OPEN' : 'LOCKED'}</span>
       <h3>${escapeHtml(level.name)}</h3>
       <p>${escapeHtml(level.blurb)}</p>
       <span class="level-status">${status}</span>
@@ -5770,9 +8460,13 @@ function goTitle() {
   state.scene = 'title';
   state.room = null;
   state.roomStack = [];
+  state.nestedRooms = {};
   state.warpArmed = true;
   state.nestArmed = true;
   state.completed = false;
+  state.failed = false;
+  state.failBy = null;
+  state.failPulse = 0;
   state.resetting = false;
   state.runId += 1;
   dom.stageBanner.hidden = true;
@@ -5788,10 +8482,14 @@ function goSelect() {
   state.scene = 'select';
   state.room = null;
   state.roomStack = [];
+  state.nestedRooms = {};
   state.warpArmed = true;
   state.nestArmed = true;
   state.selectAct = actOf(LEVELS[nextPlayableIndex()]);
   state.completed = false;
+  state.failed = false;
+  state.failBy = null;
+  state.failPulse = 0;
   state.resetting = false;
   state.runId += 1;
   dom.stageBanner.hidden = true;
@@ -5813,10 +8511,15 @@ function startLevel(index, options = {}) {
   state.collectedCoins = new Set();
   state.nearBlockedExit = false;
   state.roomStack = [];
+  state.nestedRooms = {};
   state.warpArmed = true;
   state.nestArmed = true;
   state.checkpointRoom = 0;
   state.completed = false;
+  state.failed = false;
+  state.failBy = null;
+  state.failures = 0;
+  state.failPulse = 0;
   state.resetting = false;
   state.modal = null;
   dom.stageBanner.hidden = true;
@@ -5937,6 +8640,11 @@ function handleOverlayAction(action) {
       startLevel(state.levelIndex + 1);
       break;
     }
+    case 'fail-retry': {
+      hideModal();
+      restartLevel();
+      break;
+    }
     case 'replay-level': {
       hideModal();
       startLevel(state.levelIndex);
@@ -5951,92 +8659,122 @@ function handleOverlayAction(action) {
   }
 }
 
-function modalControlRow() {
-  return `<div class="control-row" aria-label="键盘操作提示">
-    <span><kbd>←</kbd><kbd>→</kbd> 行走</span>
-    <span><kbd>↑</kbd><kbd>↓</kbd> 灵魂飞行</span>
-    <span><kbd>空格</kbd> 技能</span>
-    <span><kbd>F</kbd> 转形</span>
-    <span><kbd>R</kbd> 重试</span>
+function levelHasPatrol(level) {
+  return !!level && (level.rooms || []).some((room) => Array.isArray(room.monsters) && room.monsters.length > 0);
+}
+
+function patrolThreatHtml(level) {
+  if (!levelHasPatrol(level)) return '';
+  return `<div class="threat-strip" role="note" aria-label="巡逻者规则">
+    <span class="threat-sigil" aria-hidden="true">巡</span>
+    <div class="threat-copy">
+      <strong>巡逻者已入场</strong>
+      <span><b>人形碰到巡逻者 → 本关立即失败，从头重来。</b>灵魂可以安全穿过。巡逻者会在边界折返，能乘电梯，不能进入镜门；遇到同层镜门时，会在门前的折返线处回头。</span>
+    </div>
   </div>`;
 }
 
-function formsHtml() {
-  return `<div class="form-grid">
-    <article class="form-card human">
-      <canvas class="portrait" data-portrait="human" width="140" height="140" aria-label="人形像素画像"></canvas>
-      <div>
-        <h3><span class="form-name">人形</span><span class="form-tag">实体 · 有重量</span></h3>
-        <p><span class="stat-label">被动</span>有重量和碰撞体积，能压住重量机关。</p>
-        <p><span class="stat-label">主动</span>打开 / 关闭实体开关。</p>
-      </div>
-    </article>
-    <article class="form-card soul">
-      <canvas class="portrait" data-portrait="soul" width="140" height="140" aria-label="灵魂像素画像"></canvas>
-      <div>
-        <h3><span class="form-name">灵魂</span><span class="form-tag">虚体 · 可穿墙</span></h3>
-        <p><span class="stat-label">被动</span>以肉体为圆心，在 ${RANGE} 格内上下左右穿行，无视地形。</p>
-        <p><span class="stat-label">主动</span>触碰只有灵魂能见的魂印，打开 / 关闭灵魂开关。</p>
-      </div>
-    </article>
+function levelHasWindows(level) {
+  return !!level && (level.rooms || []).some((room) => Array.isArray(room.windows) && room.windows.length > 0);
+}
+
+function levelHasBoxes(level) {
+  return !!level && (level.rooms || []).some((room) => Array.isArray(room.boxes) && room.boxes.length > 0);
+}
+
+function lightAndBoxThreatHtml(level) {
+  const hasWindows = levelHasWindows(level);
+  const hasBoxes = levelHasBoxes(level);
+  if (!hasWindows && !hasBoxes) return '';
+  const bits = [];
+  if (hasWindows) {
+    bits.push('<b>当层被阳光照亮时，无法转形为灵魂。</b>把两格高的箱子推到方形窗前遮住阳光，这一层才会重新暗下来。');
+  }
+  if (hasBoxes) {
+    bits.push('箱子是<b>两格高的长方体</b>，只能被推动；推离地面会落下，落进坑里会变成桥。巡逻者遇到箱子会折返。');
+  }
+  return `<div class="threat-strip sun-strip" role="note" aria-label="阳光与箱子规则">
+    <span class="threat-sigil" aria-hidden="true">${hasWindows ? '光' : '箱'}</span>
+    <div class="threat-copy">
+      <strong>${hasWindows ? '日光之下，灵魂退场' : '箱落成路'}</strong>
+      <span>${bits.join(' ')}</span>
+    </div>
   </div>`;
 }
 
-function drawPortraits() {
-  if (!sprites) return;
-  dom.overlay.querySelectorAll('canvas[data-portrait]').forEach((canvas) => {
-    const kind = canvas.dataset.portrait;
-    const g = canvas.getContext('2d');
-    g.imageSmoothingEnabled = false;
-    const w = canvas.width;
-    const h = canvas.height;
-    g.clearRect(0, 0, w, h);
-    const grad = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w * 0.62);
-    if (kind === 'human') {
-      grad.addColorStop(0, 'rgba(255, 180, 94, .26)');
-      grad.addColorStop(1, 'rgba(255, 180, 94, 0)');
-    } else {
-      grad.addColorStop(0, 'rgba(99, 241, 228, .25)');
-      grad.addColorStop(1, 'rgba(99, 241, 228, 0)');
-    }
-    g.fillStyle = grad;
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(255, 255, 255, .035)';
-    for (let y = 10; y < h; y += 14) g.fillRect(0, y, w, 1);
-    const sprite = kind === 'human' ? sprites.human.idle : sprites.soul[0];
-    const scale = kind === 'human' ? 4 : 5;
-    const dw = sprite.width * scale;
-    const dh = sprite.height * scale;
-    g.drawImage(sprite, Math.round((w - dw) / 2), Math.round((h - dh) / 2 + 2), dw, dh);
-  });
+function tutorialOpsHtml(level) {
+  const ops = Array.isArray(level.ops) ? level.ops : [];
+  return `<ul class="op-grid" aria-label="本课操作">${ops.map((op) => {
+    const keys = (op.keys || []).map((key) => `<kbd>${escapeHtml(key)}</kbd>`).join('');
+    return `<li><span class="op-keys">${keys}</span><span class="op-text">${escapeHtml(op.text)}</span></li>`;
+  }).join('')}</ul>`;
+}
+
+function tutorialGoalStrip(level) {
+  return `<div class="goal-strip">
+    <span class="coin-ico" aria-hidden="true"></span>
+    <span><b>通关条件</b> · 收集 <b>${level.coinGoal} 枚金币</b>，再由 <b>人形</b> 抵达出口。金币可由人形或灵魂拾取。</span>
+  </div>`;
+}
+
+function challengeGoalStrip(level) {
+  return `<div class="goal-strip challenge-goal">
+    <span class="goal-tag">通关条件</span>
+    <span>收集 <b>${level.coinGoal} 枚金币</b>，并由 <b>人形</b> 抵达出口。</span>
+  </div>`;
 }
 
 function showIntroModal() {
   const level = LEVELS[state.levelIndex];
   const act = getAct(actOf(level));
-  const ideas = level.ideas.map((idea) => `<span class="pill">${escapeHtml(idea)}</span>`).join('');
-  const html = `<div class="modal modal-intro" role="dialog" aria-modal="true" aria-labelledby="introTitle">
-    <div class="modal-head">
-      <span class="modal-label">${act.label} · ${act.name} · 房间 ${level.id}</span>
-      <span class="modal-count">${state.levelIndex + 1} / ${LEVELS.length} · ${escapeHtml(state.room.label)}</span>
-    </div>
-    <h2 id="introTitle">${escapeHtml(level.name)}</h2>
-    <p class="lead">${escapeHtml(level.blurb)}</p>
-    <div class="pill-row">${ideas}</div>
-    <div class="goal-strip">
-      <span class="coin-ico" aria-hidden="true"></span>
-      <span>本关需要 <b>${level.coinGoal} 枚金币</b>，并让 <b>人形</b> 走到出口。金币可由人形或灵魂拾取。</span>
-    </div>
-    ${formsHtml()}
-    <div class="intro-tip"><b>提示</b><span>${escapeHtml(level.tip)}</span></div>
-    ${modalControlRow()}
-    <div class="modal-actions">
-      <button class="btn btn-primary" type="button" data-action="intro-start" data-autofocus>进入关卡 <span aria-hidden="true">→</span></button>
-      <span class="modal-note">Enter 开始 · 触屏可用下方按钮</span>
-    </div>
-  </div>`;
+  const isTutorial = isTutorialLevel(level);
+  let html;
+
+  if (!isTutorial) {
+    // Act IV onward: one sentence, the entry buttons and the clear condition.
+    // Do not add rule cards, tips, control rows or other introduction here.
+    html = `<div class="modal modal-intro modal-brief" data-intro-kind="brief" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+      <div class="modal-head">
+        <span class="modal-label">${act.label} · ${act.name} · 第 ${level.id} 关</span>
+        <span class="modal-count">${state.levelIndex + 1} / ${LEVELS.length}</span>
+      </div>
+      <h2 id="introTitle">${escapeHtml(level.name)}</h2>
+      <p class="lead">${escapeHtml(level.blurb)}</p>
+      ${challengeGoalStrip(level)}
+      <div class="modal-actions">
+        <button class="btn btn-primary" type="button" data-action="intro-start" data-autofocus>进入关卡 <span aria-hidden="true">→</span></button>
+        <button class="btn" type="button" data-action="level-select">返回选关</button>
+      </div>
+    </div>`;
+  } else {
+    const ideas = (level.ideas || []).map((idea) => `<span class="pill">${escapeHtml(idea)}</span>`).join('');
+    const lessonNo = LEVELS.slice(0, state.levelIndex + 1).filter(isTutorialLevel).length;
+    const lessonTotal = tutorialLevelsTotal();
+    html = `<div class="modal modal-intro modal-tutorial" data-intro-kind="tutorial" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+      <div class="modal-head">
+        <span class="modal-label">教学关卡 · ${act.label} · ${act.name} · 房间 ${level.id}</span>
+        <span class="modal-count">教学课 ${pad2(lessonNo)} / ${pad2(lessonTotal)} · ${state.levelIndex + 1} / ${LEVELS.length}</span>
+      </div>
+      <h2 id="introTitle">${escapeHtml(level.name)}</h2>
+      <p class="lead">${escapeHtml(level.blurb)}</p>
+      <div class="lesson-head">
+        <span class="lesson-title">本课操作</span>
+        <span class="lesson-act">${escapeHtml(act.lesson || '教学')} · 先看按键，再进入关卡</span>
+      </div>
+      ${tutorialOpsHtml(level)}
+      <div class="pill-row">${ideas}</div>
+      ${tutorialGoalStrip(level)}
+      ${patrolThreatHtml(level)}
+      ${lightAndBoxThreatHtml(level)}
+      <div class="intro-tip"><b>本课练习</b><span>${escapeHtml(level.tip)}</span></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" type="button" data-action="intro-start" data-autofocus>进入关卡 <span aria-hidden="true">→</span></button>
+        <button class="btn" type="button" data-action="level-select">返回选关</button>
+        <span class="modal-note">Enter 开始 · 触屏可用下方按钮</span>
+      </div>
+    </div>`;
+  }
   showModal('intro', html);
-  drawPortraits();
 }
 
 function legendHelpHtml() {
@@ -6046,7 +8784,7 @@ function legendHelpHtml() {
       <span class="modal-count">回廊守则</span>
     </div>
     <h2 id="helpTitle">一半留在原地，<br>一半穿过墙去。</h2>
-    <p class="lead">出口只接受合二为一的肉体。灵魂可以离开去办事，但最后要回到身体里。</p>
+    <p class="lead">前三幕是教学关卡：每关开场会列出本课操作、机关与练习。第四幕起的综合关只显示一句描述、进入按钮和通关条件。出口只接受合二为一的肉体，灵魂最后要回到身体里。</p>
     <div class="help-sections">
       <div class="help-block gold">
         <h3>金币与出口</h3>
@@ -6074,7 +8812,15 @@ function legendHelpHtml() {
       </div>
       <div class="help-block">
         <h3>嵌套与顺序符阵</h3>
-        <p>走进嵌套门会进入内厅。内厅里的归门魂印可以直接打开外层闸门；回到外层时，外层的开关与机关状态都会保留。顺序符阵必须按魂印上方金点的数量从少到多依次触发，碰错一次，全部序印都会熄灭并从头开始。</p>
+        <p>走进嵌套门会进入内厅。内厅里的归门魂印可以直接打开外层闸门；回到外层时，外层的开关与机关状态都会保留，人形会从嵌套门的另一侧出来。重进内厅时，内厅的机关与已拾取的金币也保持原样。顺序符阵必须按魂印上方金点的数量从少到多依次触发，碰错一次，全部序印都会熄灭并从头开始。</p>
+      </div>
+      <div class="help-block danger">
+        <h3>巡逻者与返回路线</h3>
+        <p>从巡夜教学关（第三幕）起，巡逻者只在标出的红线边界内往返。人形与它接触会立即失败，必须从本关起点重来；灵魂可以安全穿过。巡逻者会随脚下的电梯上下，却不能进入镜门：同层镜门会截断它的巡逻范围，让它停在门前的折返线处。后续房间需要原路折回，先想好怎样回来。</p>
+      </div>
+      <div class="help-block sun">
+        <h3>方窗、阳光与箱子</h3>
+        <p>箱子是一个高两格、宽一格的长方体，只能被人形推动，不能被拉动；被推离地面会落下，落进两格深的坑后箱顶与地面齐平，可以当桥走。正方形的窗在一层地板上方两格处：只要该层有一扇窗没被挡住，整层都会被阳光照亮，此时无法转形为灵魂（灵魂若已在外面，会被光逼回肉体）。把箱子推到窗前遮住方形窗，这一层才会暗下来。巡逻者遇到箱子也会折返。</p>
       </div>
     </div>
     <div class="help-keys">
@@ -6099,13 +8845,14 @@ function openHelp(returnTo) {
 function pauseModalHtml() {
   const level = LEVELS[state.levelIndex];
   const hasRoute = state.checkpointRoom > 0;
+  const lead = isTutorialLevel(level) ? level.tip : level.blurb;
   return `<div class="modal modal-pause" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
     <div class="modal-head">
       <span class="modal-label">暂停</span>
       <span class="modal-count">${escapeHtml(level.name)} · 金币 ${coinsCollectedCount()} / ${coinGoalForLevel()}</span>
     </div>
     <h2 id="pauseTitle">喘口气。</h2>
-    <p class="lead">${escapeHtml(level.tip)}</p>
+    <p class="lead">${escapeHtml(lead)}</p>
     <div class="pause-actions">
       <button class="btn btn-primary" type="button" data-action="resume" data-autofocus>继续游戏 <kbd>Esc</kbd></button>
       <button class="btn" type="button" data-action="retry-room">重试本房间 <kbd>R</kbd></button>
@@ -6139,7 +8886,7 @@ function showCompleteModal() {
   let lead = `回廊又亮起一盏灯。${escapeHtml(level.name)}，已经通过。`;
   if (!hasNext) {
     lead = allDone
-      ? '两幕回廊全部点亮。电梯、镜门与内厅都已归于安静——谢谢游玩。'
+      ? '四幕回廊全部点亮。教学、镜门、内厅、暗窗与巡逻者的脚步声都已归于安静——谢谢游玩。'
       : '这扇门已经通过。可以回到关卡选择，重新走一条别的路。';
   } else if (nextLevel && actOf(nextLevel) !== actOf(level)) {
     const nextAct = getAct(actOf(nextLevel));
@@ -6168,6 +8915,26 @@ function showCompleteModal() {
   showModal('complete', html);
 }
 
+function showFailModal() {
+  if (!state.failed || !state.room) return;
+  const monster = state.room.monsters.find((item) => item.id === state.failBy);
+  const label = monster && monster.label ? monster.label : '巡逻者';
+  const act = getAct(actOf(LEVELS[state.levelIndex]));
+  const html = `<div class="modal modal-fail" role="dialog" aria-modal="true" aria-labelledby="failTitle">
+    <div class="fail-crest" aria-hidden="true"><span>!</span></div>
+    <span class="modal-label">${act.label} · ${act.name} · 巡逻者接触</span>
+    <h2 id="failTitle">被${escapeHtml(label)}碰到了。</h2>
+    <p class="lead">实体与巡逻者接触，本关立即失败。灵魂可以安全穿过巡逻者；看清它的折返方向和电梯时机，再走一次。</p>
+    <div class="fail-rule"><b>重来规则</b><span>本关金币、闸门、电梯与巡逻者都会回到起点。失败不会解锁下一关。</span></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" type="button" data-action="fail-retry" data-autofocus>重试本关 <kbd>R</kbd></button>
+      <button class="btn" type="button" data-action="level-select">关卡选择</button>
+    </div>
+    <span class="modal-note">按 R 或 Enter 从本关起点重来</span>
+  </div>`;
+  showModal('failed', html);
+}
+
 /* ------------------------------------------------------------
    Synchronisation of game HUD and control states
    ------------------------------------------------------------ */
@@ -6185,7 +8952,17 @@ function updateHudTitle() {
 function computeHintText() {
   if (state.modal !== null) return '';
   if (state.completed) return '已抵达终点';
+  if (state.failed) return '实体碰到了巡逻者 · 本关失败，需要从头重来';
+  // Only the first three tutorial acts keep an always-on coaching line.
+  // Act IV onward explains itself through the room, its single-sentence
+  // opener and the HUD goal counter; contextual stage banners still warn.
+  if (!isTutorialLevel(LEVELS[state.levelIndex])) return '';
   if (state.frozenLeft > 0 || isMachineMoving()) return '机关运行中 · 所有操作被锁定';
+  if (isCurrentFloorLit()) {
+    return state.room.boxes.length
+      ? '阳光直照 · 推箱遮住窗子，本层才能使用灵魂'
+      : '阳光直照 · 本层无法使用灵魂';
+  }
   if (state.control === 'soul' && isSoulOutOfRange()) return '距离过远 · 按转形回到肉体';
   if (state.control === 'body' && state.room) {
     const center = bodyCenter();
@@ -6201,11 +8978,23 @@ function computeHintText() {
     const obj = state.target.obj;
     const label = escapeHtml(obj.label || (state.target.kind === 'lever' ? '实体开关' : '魂印'));
     if (state.control === 'soul') {
+      if (obj.elevator) {
+        const elevator = getElevator(obj.elevator);
+        const hasRider = elevator
+          && !elevator.moving
+          && state.room.monsters.some((monster) => monsterOnElevatorAt(monster, elevator));
+        if (hasRider) return `${label}已触及 · 巡逻者已踏上轿厢，按技能运走`;
+        return `${label}已触及 · 看准巡逻者踏上轿厢再触发`;
+      }
       const verb = obj.orderGroup ? '点亮' : obj.elevator ? '上移电梯' : obj.mode === 'oneshot' ? '触发' : '切换';
       return `${label}已触及 · 按技能${verb}`;
     }
     return `${label}就在身旁 · 按技能`;
   }
+  if (state.pushHoldDir) return '箱子正在落下 · 松开方向键，等它落稳';
+  const hasPatrol = !!(state.room && state.room.monsters.length);
+  if (state.control === 'soul' && hasPatrol) return '灵魂：可安全穿过巡逻者 · 观察折返与电梯时机';
+  if (state.control === 'body' && hasPatrol) return '人形：等巡逻者折返再走 · 实体接触即失败';
   if (state.control === 'soul') return '灵魂：在范围内穿行，寻找发光的魂印';
   if (state.room && state.room.levers.length) return '人形：← → 行走 · 靠近实体开关后按技能';
   return '人形：← → 行走 · 用重量和碰撞解决机关';
@@ -6262,11 +9051,22 @@ function syncUI() {
 
   let banner = '';
   let warn = false;
-  if (state.modal === null && !state.completed && !state.resetting) {
+  let sun = false;
+  if (state.modal === null && !state.completed && !state.resetting && !state.failed) {
     if (state.frozenLeft > 0 || isMachineMoving()) {
       banner = '机关运行中 · 全部操作被锁定';
+    } else if (form === 'body' && isCurrentFloorLit()) {
+      banner = '阳光直照 · 本层无法使用灵魂';
+      sun = true;
     } else if (form === 'soul' && out) {
       banner = '距离过远 · 只能转形回到肉体';
+      warn = true;
+    } else if (
+      state.room
+      && state.room.monsters.length
+      && nearestMonsterDistance() < 1.15
+    ) {
+      banner = '巡逻者逼近 · 实体接触即失败';
       warn = true;
     }
   }
@@ -6274,8 +9074,10 @@ function syncUI() {
     if (dom.stageBanner.hidden) dom.stageBanner.hidden = false;
     setText(dom.stageBanner, banner);
     toggleClass(dom.stageBanner, 'is-warn', warn);
+    toggleClass(dom.stageBanner, 'is-sun', sun);
   } else if (!dom.stageBanner.hidden) {
     dom.stageBanner.hidden = true;
+    toggleClass(dom.stageBanner, 'is-sun', false);
   }
   updateCamera();
 }
@@ -6362,6 +9164,13 @@ function onKeyDown(event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
 
   if (state.scene === 'game') {
+    if (state.failed) {
+      if (!event.repeat && (code === 'KeyR' || (state.modal === 'failed' && code === 'Enter'))) {
+        event.preventDefault();
+        handleOverlayAction('fail-retry');
+      }
+      return;
+    }
     if (state.modal === 'intro') {
       if (code === 'Enter' || code === 'Space') {
         event.preventDefault();
@@ -6589,7 +9398,7 @@ function frame(now) {
   }
 
   if (state.scene === 'game' && state.room) {
-    if (state.modal === null && !state.completed && !state.resetting) {
+    if (state.modal === null && !state.completed && !state.resetting && !state.failed) {
       updateGame(dt);
     } else {
       updateVisualsOnly(dt);
@@ -6614,22 +9423,71 @@ function debugSnapshot() {
     roomIndex: state.roomIndex,
     checkpointRoom: state.checkpointRoom,
     roomStackDepth: state.roomStack.length,
+    nestedRooms: Object.keys(state.nestedRooms).map(Number),
     warpArmed: state.warpArmed,
     nestArmed: state.nestArmed,
     selectAct: state.selectAct,
     control: state.control,
     completed: state.completed,
+    failed: state.failed,
+    failBy: state.failBy,
+    failures: state.failures,
     resetting: state.resetting,
+    portalGuard: PORTAL_GUARD,
+    pushHoldDir: state.pushHoldDir,
     nearBlockedExit: state.nearBlockedExit,
     locked: isInputLockedNow(),
     outOfRange: isSoulOutOfRange(),
     body: b ? { x: +b.x.toFixed(3), y: +b.y.toFixed(3), onGround: b.onGround, moving: b.moving } : null,
     soul: s ? { x: +s.x.toFixed(3), y: +s.y.toFixed(3) } : null,
     target: state.target ? { kind: state.target.kind, id: state.target.obj.id } : null,
-    stats: { time: +state.stats.time.toFixed(2), switches: state.stats.switches },
+    stats: {
+      time: +state.stats.time.toFixed(2),
+      switches: state.stats.switches,
+      monsterRides: state.stats.monsterRides || 0
+    },
     gates: room ? room.gates.map((g) => ({ id: g.id, open: g.open })) : [],
     lifts: room ? room.lifts.map((l) => ({ id: l.id, y: +l.y.toFixed(3), state: l.state, moving: l.moving })) : [],
-    elevators: room ? room.elevators.map((e) => ({ id: e.id, y: +e.y.toFixed(3), index: e.index, targetIndex: e.targetIndex, moving: e.moving, stops: e.stops })) : [],
+    elevators: room ? room.elevators.map((e) => ({
+      id: e.id,
+      y: +e.y.toFixed(3),
+      index: e.index,
+      targetIndex: e.targetIndex,
+      moving: e.moving,
+      stops: e.stops,
+      riders: [...(e.monsterRiders || [])],
+      lastRiders: [...(e.lastMonsterRiders || [])]
+    })) : [],
+    monsters: room && room.monsters ? room.monsters.map((m) => ({
+      id: m.id,
+      label: m.label || '巡逻者',
+      x: +m.x.toFixed(3),
+      y: +m.y.toFixed(3),
+      dir: m.dir,
+      speed: m.speed,
+      minX: m.minX,
+      maxX: m.maxX,
+      patrolMin: +m.patrolMin.toFixed(3),
+      patrolMax: +m.patrolMax.toFixed(3),
+      riding: m.riding,
+      guardedPortals: (m.guardedPortals || []).map((g) => ({ pair: g.pair, x: g.x, y: g.y, minX: g.minX, maxX: g.maxX })),
+      blockedByBoxes: [...(m.blockedByBoxes || [])]
+    })) : [],
+    boxes: room && room.boxes ? room.boxes.map((box) => ({
+      id: box.id,
+      x: +box.x.toFixed(3),
+      y: +box.y.toFixed(3),
+      w: BOX_W,
+      h: BOX_H,
+      falling: box.falling,
+      gone: box.gone,
+      supported: boxSupportedAt(box, box.x, box.y, room),
+      pushed: +(box.pushed || 0).toFixed(2)
+    })) : [],
+    light: room && b ? (() => {
+      const info = floorLightInfo(room, Math.round(b.y));
+      return { floorY: info.floorY, lit: info.lit, soulBanned: isCurrentFloorLit(), windows: info.windows };
+    })() : { floorY: null, lit: false, soulBanned: false, windows: [] },
     bridges: room ? room.bridges.map((br) => ({ id: br.id, pressed: br.pressed, latch: br.latch, extended: br.extended })) : [],
     levers: room ? room.levers.map((l) => ({ id: l.id, state: l.state })) : [],
     soulSwitches: room ? room.soulSwitches.map((sw) => ({ id: sw.id, state: sw.state, dead: isSoulSwitchDead(sw), orderGroup: sw.orderGroup || null, order: sw.order || null })) : [],
@@ -6649,7 +9507,7 @@ function debugSnapshot() {
 
 function setupDebugApi() {
   window.__soulbound = {
-    version: 'qa1',
+    version: 'qa3',
     snapshot: debugSnapshot,
     startLevel: (index, options = {}) => startLevel(index, options),
     skipIntro: () => { if (state.modal === 'intro') handleOverlayAction('intro-start'); },
@@ -6677,7 +9535,42 @@ function setupDebugApi() {
       syncUI();
       return true;
     },
+    setMonsterPosition(id, x, y) {
+      const monster = state.room ? findIn(state.room.monsters, id) : null;
+      if (!monster) return false;
+      monster.riding = null;
+      monster.x = x;
+      if (Number.isFinite(y)) monster.y = y;
+      refreshMonsterBounds(monster, state.room);
+      syncUI();
+      return true;
+    },
+    setMonsterDirection(id, dir) {
+      const monster = state.room ? findIn(state.room.monsters, id) : null;
+      if (!monster) return false;
+      monster.dir = dir < 0 ? -1 : 1;
+      syncUI();
+      return true;
+    },
+    setBoxPosition(id, x, y) {
+      const box = state.room ? findIn(state.room.boxes, id) : null;
+      if (!box) return false;
+      box.x = x;
+      if (Number.isFinite(y)) box.y = y;
+      box.vy = 0;
+      box.falling = !boxSupportedAt(box, box.x, box.y, state.room);
+      refreshAllMonsterBounds(state.room);
+      syncUI();
+      return true;
+    },
     ui: {
+      setMuted(value) {
+        progress.muted = !!value;
+        audioMuted = progress.muted;
+        saveProgress();
+        updateSoundUI();
+        return progress.muted;
+      },
       unlockAll() {
         progress.unlocked = LEVELS.length - 1;
         saveProgress();

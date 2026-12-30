@@ -128,6 +128,11 @@ const Sound = {
   fall() {
     audioTone(420, { to: 80, dur: 0.34, type: 'sawtooth', vol: 0.03 });
   },
+  fail() {
+    audioTone(196, { to: 72, dur: 0.42, type: 'sawtooth', vol: 0.038 });
+    audioTone(148, { to: 58, dur: 0.52, type: 'square', vol: 0.022, delay: 0.08 });
+    audioTone(392, { to: 110, dur: 0.24, type: 'triangle', vol: 0.024, delay: 0.03 });
+  },
   deny() {
     audioTone(150, { to: 120, dur: 0.09, type: 'square', vol: 0.022 });
   },
@@ -196,8 +201,13 @@ const state = {
   soul: null,
   frozenLeft: 0,
   completed: false,
+  failed: false,
+  failBy: null,
+  failures: 0,
+  failPulse: 0,
+  pushHoldDir: null,
   resetting: false,
-  stats: { time: 0, switches: 0 },
+  stats: { time: 0, switches: 0, monsterRides: 0 },
   target: null,
   particles: [],
   dust: [],
@@ -205,6 +215,7 @@ const state = {
   collectedCoins: new Set(),
   nearBlockedExit: false,
   roomStack: [],
+  nestedRooms: {},
   warpArmed: true,
   nestArmed: true,
   selectAct: 1,
@@ -250,6 +261,9 @@ function buildRoom(def) {
   room.nestEntrances = room.nestEntrances || [];
   room.nestExits = room.nestExits || [];
   room.orderGroups = room.orderGroups || {};
+  room.monsters = room.monsters || [];
+  room.boxes = room.boxes || [];
+  room.windows = room.windows || [];
 
   for (const gate of room.gates) gate.anim = gate.open ? 1 : 0;
   for (const lift of room.lifts) {
@@ -281,12 +295,36 @@ function buildRoom(def) {
     elevator.duration = 0;
     elevator.targetIndex = elevator.index;
     elevator.rider = false;
+    elevator.monsterRiders = [];
+    elevator.lastMonsterRiders = [];
     elevator.sparkAcc = 0;
   }
   for (const group of Object.values(room.orderGroups)) {
     group.progress = 0;
     group.done = false;
   }
+  for (const monster of room.monsters) {
+    monster.x = Number.isFinite(monster.x) ? monster.x : room.start.x + 2.5;
+    monster.y = Number.isFinite(monster.y) ? monster.y : room.start.y + 1;
+    monster.dir = monster.dir < 0 ? -1 : 1;
+    monster.speed = Math.max(0.2, Number(monster.speed) || 1.7);
+    monster.riding = null;
+    monster.moving = true;
+    monster.turnPulse = 0;
+    monster.patrolMin = monster.x;
+    monster.patrolMax = monster.x;
+    monster.guardedPortals = [];
+    monster.blockedByBoxes = [];
+  }
+  for (const box of room.boxes) {
+    box.x = Number.isFinite(box.x) ? box.x : room.start.x + 4.5;
+    box.y = Number.isFinite(box.y) ? box.y : room.start.y + 1;
+    box.vy = 0;
+    box.falling = !boxSupportedAt(box, box.x, box.y, room);
+    box.gone = false;
+    box.pushed = 0;
+  }
+  refreshAllMonsterBounds(room);
   return room;
 }
 
@@ -303,6 +341,385 @@ function getSoulSwitch(id) { return findIn(state.room.soulSwitches, id); }
 function getBridge(id) { return findIn(state.room.bridges, id); }
 function getPlate(id) { return findIn(state.room.plates, id); }
 function getElevator(id) { return findIn(state.room.elevators, id); }
+
+/* ------------------------------------------------------------
+   Patrol monsters: timing, boundaries, elevators and portal rules
+   ------------------------------------------------------------ */
+
+function monsterStandableAt(tx, y, room) {
+  if (tx < 1 || tx >= room.w - 1) return false;
+  const floorY = Math.round(y);
+  const floorRow = room.rows[floorY];
+  const wallRow = room.rows[floorY - 1];
+  if (!floorRow || !wallRow || wallRow[tx] === '#') return false;
+  let supported = floorRow[tx] === '#';
+  if (!supported) {
+    for (const elevator of room.elevators) {
+      if (Math.abs(elevator.y - y) < 0.12 && tx >= elevator.x && tx < elevator.x + elevator.w) {
+        supported = true;
+        break;
+      }
+    }
+  }
+  if (!supported) {
+    for (const lift of room.lifts) {
+      if (Math.abs(lift.y - y) < 0.12 && tx >= lift.x && tx < lift.x + lift.w) {
+        supported = true;
+        break;
+      }
+    }
+  }
+  if (!supported) {
+    for (const box of room.boxes || []) {
+      if (box.gone || box.falling) continue;
+      if (Math.abs(box.y - BOX_H - y) > 0.12) continue;
+      if (tx + 0.5 > box.x - BOX_W / 2 && tx + 0.5 < box.x + BOX_W / 2) {
+        supported = true;
+        break;
+      }
+    }
+  }
+  return supported;
+}
+
+function monsterWalkSpan(monster, room, y) {
+  const floorY = Math.round(y);
+  let startTile = clamp(Math.floor(monster.x), 1, room.w - 2);
+  if (!monsterStandableAt(startTile, y, room)) {
+    let nearest = null;
+    let nearestDist = Infinity;
+    for (let d = 1; d <= 4; d += 1) {
+      for (const tx of [startTile - d, startTile + d]) {
+        if (tx < 1 || tx >= room.w - 1 || !monsterStandableAt(tx, y, room)) continue;
+        const dist = Math.abs(tx + 0.5 - monster.x);
+        if (dist < nearestDist) {
+          nearest = tx;
+          nearestDist = dist;
+        }
+      }
+      if (nearest !== null) break;
+    }
+    if (nearest === null) return { minX: monster.x, maxX: monster.x };
+    startTile = nearest;
+  }
+  let left = startTile;
+  let right = startTile;
+  while (monsterStandableAt(left - 1, floorY, room)) left -= 1;
+  while (monsterStandableAt(right + 1, floorY, room)) right += 1;
+  return {
+    minX: left + MONSTER_W / 2,
+    maxX: right + 1 - MONSTER_W / 2
+  };
+}
+
+// The effective patrol interval is the authored boundary, narrowed to the
+// floor the monster is standing on and carved by a PORTAL_GUARD radius around
+// every warp on that floor. If a warp lies in the patrol line, the monster
+// turns back before the warp instead of walking into the portal or camping
+// its arrival pad. The split keeps whichever side the monster is already on.
+function patrolBoundsFor(monster, room, y) {
+  const span = monsterWalkSpan(monster, room, y);
+  const authored = Array.isArray(monster.bounds)
+    ? monster.bounds.find((item) => Math.abs(Number(item.y) - y) < 0.05)
+    : null;
+  let lo = authored && Number.isFinite(authored.minX) ? authored.minX : Number(monster.minX);
+  let hi = authored && Number.isFinite(authored.maxX) ? authored.maxX : Number(monster.maxX);
+  if (!Number.isFinite(lo)) lo = span.minX;
+  if (!Number.isFinite(hi)) hi = span.maxX;
+  lo = Math.max(lo, span.minX);
+  hi = Math.min(hi, span.maxX);
+  if (hi < lo) {
+    const held = clamp(monster.x, span.minX, span.maxX);
+    lo = held;
+    hi = held;
+  }
+
+  let intervals = [[lo, hi]];
+  const guardedPortals = [];
+  for (const warp of room.warps) {
+    if (Math.abs(warp.y + 1 - y) > 0.05) continue;
+    const px = warp.x + 0.5;
+    const exMin = px - PORTAL_GUARD;
+    const exMax = px + PORTAL_GUARD;
+    let touched = false;
+    const next = [];
+    for (const [a, b] of intervals) {
+      if (exMax <= a + 0.001 || exMin >= b - 0.001) {
+        next.push([a, b]);
+        continue;
+      }
+      touched = true;
+      if (exMin > a + 0.001) next.push([a, Math.min(b, exMin)]);
+      if (exMax < b - 0.001) next.push([Math.max(a, exMax), b]);
+    }
+    if (touched) {
+      guardedPortals.push({ pair: warp.pair, x: warp.x, y: warp.y, minX: exMin, maxX: exMax });
+    }
+    intervals = next;
+  }
+
+  // A crate resting on this floor is a wall for patrols too: the warden turns
+  // before touching it, exactly as it does at its authored boundary.
+  const blockedByBoxes = [];
+  for (const box of room.boxes || []) {
+    if (box.gone || box.falling || Math.abs(box.y - y) > 0.08) continue;
+    const exMin = box.x - BOX_W / 2 - MONSTER_W / 2 - 0.06;
+    const exMax = box.x + BOX_W / 2 + MONSTER_W / 2 + 0.06;
+    let touched = false;
+    const next = [];
+    for (const [a, b] of intervals) {
+      if (exMax <= a + 0.001 || exMin >= b - 0.001) {
+        next.push([a, b]);
+        continue;
+      }
+      touched = true;
+      if (exMin > a + 0.001) next.push([a, Math.min(b, exMin)]);
+      if (exMax < b - 0.001) next.push([Math.max(a, exMax), b]);
+    }
+    if (touched) blockedByBoxes.push(box.id);
+    intervals = next;
+  }
+
+  let chosen = null;
+  if (intervals.length) {
+    chosen = intervals.find(([a, b]) => monster.x >= a - 0.02 && monster.x <= b + 0.02) || null;
+    if (!chosen) {
+      let bestDistance = Infinity;
+      for (const [a, b] of intervals) {
+        const d = monster.x < a ? a - monster.x : monster.x > b ? monster.x - b : 0;
+        if (d < bestDistance) {
+          chosen = [a, b];
+          bestDistance = d;
+        }
+      }
+    }
+  }
+  return {
+    minX: chosen ? chosen[0] : monster.x,
+    maxX: chosen ? chosen[1] : monster.x,
+    guardedPortals,
+    blockedByBoxes
+  };
+}
+
+function refreshMonsterBounds(monster, room) {
+  const bounds = patrolBoundsFor(monster, room, monster.y);
+  monster.patrolMin = bounds.minX;
+  monster.patrolMax = bounds.maxX;
+  monster.guardedPortals = bounds.guardedPortals;
+  monster.blockedByBoxes = bounds.blockedByBoxes || [];
+  if (monster.x < bounds.minX) monster.x = Math.min(bounds.minX, bounds.maxX);
+  else if (monster.x > bounds.maxX) monster.x = Math.max(bounds.minX, bounds.maxX);
+}
+
+function refreshAllMonsterBounds(room) {
+  if (!room) return;
+  for (const monster of room.monsters) refreshMonsterBounds(monster, room);
+}
+
+function monsterRectAt(monster) {
+  return {
+    x0: monster.x - MONSTER_W / 2,
+    x1: monster.x + MONSTER_W / 2,
+    y0: monster.y - MONSTER_H,
+    y1: monster.y
+  };
+}
+
+function monsterOnElevatorAt(monster, elevator) {
+  if (!monster || !elevator) return false;
+  const overlapsX = monster.x + MONSTER_W / 2 > elevator.x + 0.2
+    && monster.x - MONSTER_W / 2 < elevator.x + elevator.w - 0.2;
+  return overlapsX && Math.abs(monster.y - elevator.y) < 0.16;
+}
+
+function nearestMonsterDistance() {
+  if (!state.room || !state.body || !state.room.monsters.length) return Infinity;
+  const center = bodyCenter();
+  let nearest = Infinity;
+  for (const monster of state.room.monsters) {
+    const nearestX = clamp(center.x, monster.x - MONSTER_W / 2, monster.x + MONSTER_W / 2);
+    const nearestY = clamp(center.y, monster.y - MONSTER_H, monster.y);
+    const dist = distance(center.x, center.y, nearestX, nearestY);
+    if (dist < nearest) nearest = dist;
+  }
+  return nearest;
+}
+
+/* ------------------------------------------------------------
+   Crates, pits and square windows
+   Boxes are 1 tile wide and exactly 2 tiles tall. A square window sits two
+   tiles above its floor; a crate standing on that floor covers its square and
+   blocks the sunlight for the whole layer.
+   ------------------------------------------------------------ */
+
+function boxRectAt(box, x = box.x, y = box.y) {
+  return {
+    x0: x - BOX_W / 2,
+    x1: x + BOX_W / 2,
+    y0: y - BOX_H,
+    y1: y
+  };
+}
+
+function boxSupportedAt(box, x, y, room) {
+  const tx = Math.floor(x);
+  if (tx < 0 || tx >= room.w) return false;
+  const ty = Math.round(y);
+  if (room.rows[ty] && room.rows[ty][tx] === '#') return true;
+  for (const other of room.boxes) {
+    if (other === box || other.gone) continue;
+    if (Math.abs(other.y - BOX_H - y) > 0.12) continue;
+    if (Math.abs(other.x - x) < BOX_W - 0.08) return true;
+  }
+  for (const elevator of room.elevators) {
+    if (Math.abs(elevator.y - y) < 0.12 && x >= elevator.x && x < elevator.x + elevator.w) return true;
+  }
+  for (const lift of room.lifts) {
+    if (Math.abs(lift.y - y) < 0.12 && x >= lift.x && x < lift.x + lift.w) return true;
+  }
+  const bridge = room.bridges.find((item) => item.extended && x >= item.x && x < item.x + item.w && Math.abs(item.y - y) < 0.12);
+  return !!bridge;
+}
+
+function windowFloorOf(window) {
+  return window.y + 2;
+}
+
+function windowBlocker(window, room) {
+  const floorY = windowFloorOf(window);
+  for (const box of room.boxes) {
+    if (!box || box.gone) continue;
+    if (Math.abs(box.y - floorY) > 0.2) continue;
+    const overlap = Math.min(box.x + BOX_W / 2, window.x + 1) - Math.max(box.x - BOX_W / 2, window.x);
+    if (overlap >= WINDOW_BLOCK_COVERAGE) return box;
+  }
+  return null;
+}
+
+function floorLightInfo(room, floorY) {
+  const windows = room.windows
+    .filter((window) => Math.abs(windowFloorOf(window) - floorY) < 0.2)
+    .map((window) => {
+      const blocker = windowBlocker(window, room);
+      return {
+        id: window.id,
+        x: window.x,
+        y: window.y,
+        floorY: windowFloorOf(window),
+        blocked: !!blocker,
+        blockerId: blocker ? blocker.id : null
+      };
+    });
+  return {
+    floorY,
+    lit: windows.some((window) => !window.blocked),
+    windows
+  };
+}
+
+function isCurrentFloorLit() {
+  if (!state.room || !state.room.windows || !state.room.windows.length || !state.body) return false;
+  return floorLightInfo(state.room, Math.round(state.body.y)).lit;
+}
+
+function boxHorizontalBlockedAt(box, x, y, room) {
+  const rect = boxRectAt(box, x, y);
+  const x0 = Math.floor(rect.x0 + 1e-5);
+  const x1 = Math.floor(rect.x1 - 1e-5);
+  const y0 = Math.floor(rect.y0 + 1e-5);
+  const y1 = Math.floor(rect.y1 - 1e-5);
+  for (let ty = y0; ty <= y1; ty += 1) {
+    if (ty < 0 || ty >= room.h) continue;
+    for (let tx = x0; tx <= x1; tx += 1) {
+      if (tx >= 0 && tx < room.w && room.rows[ty][tx] === '#') return true;
+    }
+  }
+  for (const gate of room.gates) {
+    if (gate.open) continue;
+    const hit = { x0: gate.x + 0.06, y0: gate.y + 0.02, x1: gate.x + 0.94, y1: gate.y + 1 };
+    if (rectsOverlap(rect, hit)) return true;
+  }
+  for (const other of room.boxes) {
+    if (other === box || other.gone) continue;
+    if (rectsOverlap(rect, boxRectAt(other))) return true;
+  }
+  return false;
+}
+
+function boxLandingSolidsAt(box, x, y, room) {
+  const rect = boxRectAt(box, x, y);
+  const hits = [];
+  const x0 = Math.floor(rect.x0 + 1e-5);
+  const x1 = Math.floor(rect.x1 - 1e-5);
+  const y0 = Math.floor(rect.y0 + 1e-5);
+  const y1 = Math.floor(rect.y1 - 1e-5);
+  for (let ty = y0; ty <= y1; ty += 1) {
+    if (ty < 0 || ty >= room.h) continue;
+    for (let tx = x0; tx <= x1; tx += 1) {
+      if (tx >= 0 && tx < room.w && room.rows[ty][tx] === '#') {
+        hits.push({ x0: tx, y0: ty, x1: tx + 1, y1: ty + 1 });
+      }
+    }
+  }
+  for (const gate of room.gates) {
+    if (gate.open) continue;
+    const hit = { x0: gate.x + 0.06, y0: gate.y + 0.02, x1: gate.x + 0.94, y1: gate.y + 1 };
+    if (rectsOverlap(rect, hit)) hits.push(hit);
+  }
+  for (const other of room.boxes) {
+    if (other === box || other.gone) continue;
+    const hit = boxRectAt(other);
+    if (rectsOverlap(rect, hit)) hits.push(hit);
+  }
+  for (const elevator of room.elevators) {
+    const hit = { x0: elevator.x, y0: elevator.y, x1: elevator.x + elevator.w, y1: elevator.y + 1 };
+    if (rectsOverlap(rect, hit)) hits.push(hit);
+  }
+  for (const lift of room.lifts) {
+    const hit = { x0: lift.x, y0: lift.y, x1: lift.x + lift.w, y1: lift.y + 1 };
+    if (rectsOverlap(rect, hit)) hits.push(hit);
+  }
+  return hits;
+}
+
+function stepBoxFall(box, dy, room) {
+  let remaining = dy;
+  while (remaining > 1e-5 && !box.gone) {
+    const step = Math.min(remaining, 0.08);
+    const nextY = box.y + step;
+    const hits = boxLandingSolidsAt(box, box.x, nextY, room);
+    if (hits.length) {
+      const landY = Math.min(...hits.map((hit) => hit.y0));
+      box.y = Math.max(box.y, Math.min(nextY, landY));
+      box.vy = 0;
+      box.falling = false;
+      const tx = Math.round(box.x * T);
+      const ty = Math.round(box.y * T);
+      spawnBurst(tx / T, ty / T - 0.15, '#f2c987', 8, 0.7, { gravity: -0.15 });
+      Sound.liftStop();
+      if (typeof showToast === 'function') showToast('箱子落稳了');
+      return true;
+    }
+    box.y = nextY;
+    remaining -= step;
+  }
+  if (box.y > room.h + BOX_H) {
+    box.gone = true;
+    box.falling = false;
+    box.vy = 0;
+  }
+  return false;
+}
+
+function updateBoxes(dt) {
+  if (!state.room) return;
+  for (const box of state.room.boxes) {
+    if (box.gone || !box.falling) continue;
+    box.vy = Math.min(BOX_MAX_FALL, box.vy + BOX_GRAVITY * dt);
+    stepBoxFall(box, box.vy * dt, state.room);
+  }
+}
 
 function bodyCenterAt(x, y) {
   return { x, y: y - BH * 0.5 };
@@ -361,6 +778,11 @@ function collidingSolidsAt(x, y) {
   for (const elevator of room.elevators) {
     const hit = { x0: elevator.x, y0: elevator.y, x1: elevator.x + elevator.w, y1: elevator.y + 1 };
     if (rectsOverlap(rect, hit)) hits.push(hit);
+  }
+  for (const box of room.boxes || []) {
+    if (box.gone) continue;
+    const hit = boxRectAt(box);
+    if (rectsOverlap(rect, hit)) hits.push({ ...hit, box });
   }
   return hits;
 }
@@ -439,6 +861,7 @@ function isInputLockedNow() {
     || !state.room
     || state.modal !== null
     || state.completed
+    || state.failed
     || state.resetting
     || state.frozenLeft > 0
     || isMachineMoving()
@@ -596,7 +1019,58 @@ function updateParticles(dt) {
    Room loading
    ------------------------------------------------------------ */
 
+// A loaded room is a fresh attempt: its own coins and every nested room that
+// belongs to it go back to their starting state.
+function clearNestedRoomMemory() {
+  for (const index of Object.keys(state.nestedRooms)) {
+    const coinPrefix = `${index}:`;
+    for (const key of [...state.collectedCoins]) {
+      if (key.startsWith(coinPrefix)) state.collectedCoins.delete(key);
+    }
+  }
+  state.nestedRooms = {};
+}
+
+function bodyAtRoomStart(room) {
+  return {
+    x: room.start.x + 0.5,
+    y: room.start.y + 1,
+    vy: 0,
+    onGround: true,
+    facing: 1,
+    walkClock: 0,
+    moving: false
+  };
+}
+
+function placeRoomState(room, index) {
+  state.roomIndex = index;
+  state.room = room;
+  state.control = 'body';
+  state.body = bodyAtRoomStart(room);
+  state.soul = null;
+  state.frozenLeft = 0;
+  state.completed = false;
+  state.failed = false;
+  state.failBy = null;
+  state.failPulse = 0;
+  state.pushHoldDir = null;
+  state.resetting = false;
+  state.stats = { time: 0, switches: 0, monsterRides: 0 };
+  state.target = null;
+  state.trailTimer = 0;
+  state.nearBlockedExit = false;
+  state.warpArmed = true;
+  state.nestArmed = true;
+  state.particles = [];
+  state.frozenHintUntil = 0;
+  state.runId += 1;
+  refreshBridges();
+  refreshAllMonsterBounds(room);
+}
+
 function loadRoom(index) {
+  clearNestedRoomMemory();
   const level = LEVELS[state.levelIndex];
   const room = buildRoom(level.rooms[index]);
   const coinPrefix = `${index}:`;
@@ -607,32 +1081,7 @@ function loadRoom(index) {
     coin.uid = `${coinPrefix}${coinIndex}`;
     coin.collected = state.collectedCoins.has(coin.uid);
   });
-  state.roomIndex = index;
-  state.room = room;
-  state.control = 'body';
-  state.body = {
-    x: room.start.x + 0.5,
-    y: room.start.y + 1,
-    vy: 0,
-    onGround: true,
-    facing: 1,
-    walkClock: 0,
-    moving: false
-  };
-  state.soul = null;
-  state.frozenLeft = 0;
-  state.completed = false;
-  state.resetting = false;
-  state.stats = { time: 0, switches: 0 };
-  state.target = null;
-  state.trailTimer = 0;
-  state.nearBlockedExit = false;
-  state.warpArmed = true;
-  state.nestArmed = true;
-  state.particles = [];
-  state.frozenHintUntil = 0;
-  state.runId += 1;
-  refreshBridges();
+  placeRoomState(room, index);
 
   const rng = mulberry32(0x51f15 + state.levelIndex * 97 + index * 41);
   state.dust = [];
@@ -653,6 +1102,16 @@ function loadRoom(index) {
   requestAnimationFrame(fitStage);
 }
 
+// Re-entering a nested room restores the room exactly as it was left: opened
+// gates, lit seals and collected coins stay that way (only the body re-enters
+// at the room's start point, as on the first visit).
+function restoreNestedRoom(index, room) {
+  placeRoomState(room, index);
+  clearInputs();
+  resizeGameCanvas();
+  requestAnimationFrame(fitStage);
+}
+
 /* ------------------------------------------------------------
    Switching forms and using skills
    ------------------------------------------------------------ */
@@ -662,6 +1121,11 @@ function toggleForm() {
   if (state.control === 'body') {
     if (!state.body.onGround) {
       Sound.deny();
+      return false;
+    }
+    if (isCurrentFloorLit()) {
+      Sound.deny();
+      showToast('阳光直照 · 本层无法使用灵魂，先把箱子推到窗前');
       return false;
     }
     const body = state.body;
@@ -725,6 +1189,13 @@ function beginElevator(elevator, targetIndex) {
   const body = state.body;
   const overlapsX = body.x + BW / 2 > elevator.x + 0.02 && body.x - BW / 2 < elevator.x + elevator.w - 0.02;
   const rider = overlapsX && Math.abs(body.y - elevator.y) < 0.16;
+  const monsterRiders = [];
+  for (const monster of state.room.monsters) {
+    if (monster.riding) continue;
+    if (!monsterOnElevatorAt(monster, elevator)) continue;
+    monster.riding = elevator.id;
+    monsterRiders.push(monster.id);
+  }
   const energy = Math.abs(toY - elevator.y);
   elevator.moving = true;
   elevator.fromY = elevator.y;
@@ -733,6 +1204,7 @@ function beginElevator(elevator, targetIndex) {
   elevator.duration = 0.7 + energy * 0.12;
   elevator.targetIndex = targetIndex;
   elevator.rider = rider;
+  elevator.monsterRiders = monsterRiders;
   elevator.sparkAcc = 0;
   releaseMovementInputs();
   Sound.lift(elevator.duration, toY < elevator.fromY);
@@ -857,6 +1329,11 @@ function useSkill() {
     }
     return activateLever(lever);
   }
+  if (isCurrentFloorLit()) {
+    Sound.deny();
+    showToast('阳光直照 · 本层无法使用灵魂');
+    return false;
+  }
   if (isSoulOutOfRange()) {
     Sound.deny();
     showToast('距离过远：只能转形回到肉体');
@@ -874,15 +1351,43 @@ function useSkill() {
    Per-frame movement / collisions
    ------------------------------------------------------------ */
 
+function pushBoxBy(box, dx) {
+  const room = state.room;
+  const nextX = box.x + dx;
+  if (boxHorizontalBlockedAt(box, nextX, box.y, room)) return false;
+  box.x = nextX;
+  box.pushed = (box.pushed || 0) + Math.abs(dx);
+  if (!boxSupportedAt(box, box.x, box.y, room)) {
+    // A crate tipped over a ledge drops straight into the tile it entered.
+    // For a single-tile, two-tile-deep pit that lands its 2-high top flush
+    // with the old floor, turning it into a bridge.
+    box.x = clamp(Math.floor(box.x), 1, room.w - 2) + 0.5;
+    box.vy = 0;
+    box.falling = true;
+    state.pushHoldDir = dx > 0 ? 'right' : 'left';
+    showToast('箱子滑进坑里 · 松手后等它落稳');
+  }
+  refreshAllMonsterBounds(room);
+  return true;
+}
+
 function moveBodyX(dx) {
   if (!dx) return;
   const body = state.body;
   const oldX = body.x;
   const nextX = oldX + dx;
-  const hits = collidingSolidsAt(nextX, body.y);
+  let hits = collidingSolidsAt(nextX, body.y);
   if (!hits.length) {
     body.x = nextX;
     return;
+  }
+  const boxHit = hits.find((hit) => hit.box && (dx > 0 ? hit.box.x > oldX : hit.box.x < oldX));
+  if (boxHit && pushBoxBy(boxHit.box, dx)) {
+    hits = collidingSolidsAt(nextX, body.y);
+    if (!hits.length) {
+      body.x = nextX;
+      return;
+    }
   }
   if (dx > 0) {
     const limit = Math.min(...hits.map((h) => h.x0)) - BW / 2 - 0.0005;
@@ -921,9 +1426,11 @@ function moveBodyY(dy) {
 
 function updateBodyControl(dt) {
   const body = state.body;
+  if (state.pushHoldDir && !isDirDown(state.pushHoldDir)) state.pushHoldDir = null;
   let dx = 0;
   if (isDirDown('left')) dx -= 1;
   if (isDirDown('right')) dx += 1;
+  if ((state.pushHoldDir === 'left' && dx < 0) || (state.pushHoldDir === 'right' && dx > 0)) dx = 0;
   body.moving = dx !== 0;
   if (dx !== 0) {
     body.facing = dx;
@@ -1029,6 +1536,10 @@ function updateElevator(elevator, dt) {
     body.vy = 0;
     body.onGround = true;
   }
+  for (const monster of state.room.monsters) {
+    if (monster.riding !== elevator.id) continue;
+    monster.y = elevator.y;
+  }
   elevator.sparkAcc += dt;
   if (elevator.sparkAcc > 0.07) {
     elevator.sparkAcc = 0;
@@ -1055,6 +1566,19 @@ function updateElevator(elevator, dt) {
       state.body.vy = 0;
       state.body.onGround = true;
     }
+    const carriedMonsters = [];
+    for (const monster of state.room.monsters) {
+      if (monster.riding !== elevator.id) continue;
+      monster.riding = null;
+      monster.y = elevator.y;
+      carriedMonsters.push(monster.id);
+    }
+    if (carriedMonsters.length) {
+      state.stats.monsterRides += 1;
+      elevator.lastMonsterRiders = carriedMonsters;
+      refreshAllMonsterBounds(state.room);
+    }
+    elevator.monsterRiders = [];
     Sound.liftStop();
     spawnBurst(elevator.x + elevator.w / 2, elevator.y + 0.45, '#7cf4e9', 10, 0.85, { gravity: 0.2 });
   }
@@ -1158,7 +1682,7 @@ function triggerWarp(warp) {
 }
 
 function enterNest(entrance) {
-  if (!entrance || state.resetting || state.completed) return false;
+  if (!entrance || state.resetting || state.completed || state.failed) return false;
   state.roomStack.push({
     roomIndex: state.roomIndex,
     room: state.room,
@@ -1171,35 +1695,74 @@ function enterNest(entrance) {
     nestArmed: state.nestArmed,
     nearBlockedExit: state.nearBlockedExit,
     trailTimer: state.trailTimer,
-    dust: state.dust
+    dust: state.dust,
+    entrance: { x: entrance.x, y: entrance.y }
   });
   state.checkpointRoom = entrance.to;
-  loadRoom(entrance.to);
+  const savedRoom = state.nestedRooms[entrance.to];
+  if (savedRoom) {
+    // Re-entering a nested room keeps everything that happened inside it:
+    // collected coins stay gone, opened gates and lit seals stay that way.
+    delete state.nestedRooms[entrance.to];
+    restoreNestedRoom(entrance.to, savedRoom);
+  } else {
+    loadRoom(entrance.to);
+  }
   Sound.portal();
   spawnBurst(state.body.x, state.body.y - BH * 0.5, '#d1bcff', 18, 1.35, { gravity: -0.2 });
   showToast(`进入嵌套 · ${entrance.label || '内厅'}`);
   return true;
 }
 
+// Coming out of a nested room leaves the body on the far side of the nest
+// door (the side it was walking towards when it went in) instead of inside
+// the doorway trigger on the side it entered from.
+function nestExitBody(snapshot) {
+  const entrance = snapshot.entrance;
+  const saved = snapshot.body;
+  if (!entrance) return { body: saved, armed: false };
+  const centerX = entrance.x + 0.5;
+  const offset = saved.x - centerX;
+  // Which side did the body enter from? Use the doorway-relative position,
+  // and fall back to the facing direction if it crossed dead centre.
+  const dir = Math.abs(offset) > 0.05 ? (offset < 0 ? 1 : -1) : (saved.facing < 0 ? -1 : 1);
+  const body = { ...saved, x: centerX + dir * (NEST_RADIUS + 0.32), vy: 0, onGround: true };
+  const center = bodyCenterAt(body.x, body.y);
+  const blocked = body.x - BW / 2 < 0.5
+    || body.x + BW / 2 > state.room.w - 0.5
+    || collidingSolidsAt(body.x, body.y).length > 0
+    || state.room.nestEntrances.some((n) => distance(center.x, center.y, n.x + 0.5, n.y + 0.5) <= NEST_RADIUS)
+    || state.room.warps.some((w) => distance(center.x, center.y, w.x + 0.5, w.y + 0.5) <= WARP_RADIUS);
+  if (blocked) return { body: saved, armed: false };
+  return { body, armed: true };
+}
+
 function exitNest() {
   if (!state.roomStack.length || state.resetting || state.completed) return false;
   const innerStats = { ...state.stats };
+  const nestedIndex = state.roomIndex;
+  const nestedRoom = state.room;
   const snapshot = state.roomStack.pop();
+  state.nestedRooms[nestedIndex] = nestedRoom;
   state.room = snapshot.room;
   state.roomIndex = snapshot.roomIndex;
   state.control = snapshot.control || 'body';
-  state.body = snapshot.body;
+  const exitBody = nestExitBody(snapshot);
+  state.body = exitBody.body;
   state.soul = snapshot.soul;
   state.checkpointRoom = snapshot.checkpointRoom;
   state.stats = {
     time: snapshot.stats.time + innerStats.time,
-    switches: snapshot.stats.switches + innerStats.switches
+    switches: snapshot.stats.switches + innerStats.switches,
+    monsterRides: (snapshot.stats.monsterRides || 0) + (innerStats.monsterRides || 0)
   };
   state.warpArmed = snapshot.warpArmed;
-  state.nestArmed = false;
+  state.nestArmed = exitBody.armed;
   state.nearBlockedExit = false;
   state.frozenLeft = 0;
   state.completed = false;
+  state.failed = false;
+  state.failBy = null;
   state.resetting = false;
   state.target = null;
   state.trailTimer = snapshot.trailTimer || 0;
@@ -1216,7 +1779,7 @@ function exitNest() {
 }
 
 function updateSpatialTransitions() {
-  if (state.control !== 'body' || state.completed || state.resetting) return false;
+  if (state.control !== 'body' || state.completed || state.resetting || state.failed) return false;
   const overWarp = warpAtBody();
   const overNest = nestEntranceAtBody();
   if (!state.warpArmed && !overWarp) state.warpArmed = true;
@@ -1228,7 +1791,7 @@ function updateSpatialTransitions() {
 }
 
 function enterPortal(portal) {
-  if (state.resetting || state.completed) return;
+  if (state.resetting || state.completed || state.failed) return;
   Sound.portal();
   spawnBurst(portal.x + 0.5, portal.y + 0.5, '#c2a7ff', 20, 1.7, { gravity: -0.2 });
   state.checkpointRoom = portal.to;
@@ -1237,15 +1800,102 @@ function enterPortal(portal) {
   showToast(`进入 ${portal.label}`);
 }
 
+function updateMonsters(dt) {
+  if (!state.room) return;
+  for (const monster of state.room.monsters) {
+    if (monster.riding) continue;
+    refreshMonsterBounds(monster, state.room);
+    const step = monster.speed * dt;
+    let nextX = monster.x + monster.dir * step;
+    let turned = false;
+    if (nextX >= monster.patrolMax) {
+      nextX = monster.patrolMax;
+      monster.dir = -1;
+      turned = true;
+    } else if (nextX <= monster.patrolMin) {
+      nextX = monster.patrolMin;
+      monster.dir = 1;
+      turned = true;
+    }
+    monster.x = nextX;
+    monster.moving = true;
+    if (turned) {
+      monster.turnPulse = 1;
+      spawnBurst(monster.x, monster.y - MONSTER_H * 0.82, '#ff8f96', 3, 0.42, { gravity: -0.16 });
+    } else {
+      monster.turnPulse = Math.max(0, monster.turnPulse - dt * 3.5);
+    }
+  }
+}
+
+function checkMonsterContact() {
+  if (!state.room || !state.body || state.failed) return false;
+  const bodyRect = bodyRectAt(state.body.x, state.body.y);
+  for (const monster of state.room.monsters) {
+    if (!rectsOverlap(bodyRect, monsterRectAt(monster))) continue;
+    triggerMonsterFail(monster);
+    return true;
+  }
+  return false;
+}
+
+// Contact with the physical body is fatal. The soul has no hitbox and never
+// calls this check, so it can pass straight through a patrol unharmed.
+function triggerMonsterFail(monster) {
+  if (!monster || state.failed || state.completed || state.resetting || state.scene !== 'game') return false;
+  state.failed = true;
+  state.failBy = monster.id;
+  state.failures += 1;
+  state.failPulse = 1;
+  state.target = null;
+  releaseMovementInputs();
+  clearInputs();
+  Sound.fail();
+  spawnBurst(monster.x, monster.y - MONSTER_H * 0.58, '#ff788d', 22, 1.45, { gravity: -0.22 });
+  showToast(`被${monster.label || '巡逻者'}碰到 · 本关失败，需要重来`);
+  const runId = state.runId;
+  const failCount = state.failures;
+  setTimeout(() => {
+    if (
+      state.runId === runId
+      && state.failed
+      && state.failures === failCount
+      && state.scene === 'game'
+      && state.modal === null
+    ) {
+      showFailModal();
+    }
+  }, 420);
+  return true;
+}
+
+function banishSoulBySun() {
+  if (state.control !== 'soul' || !state.soul) return;
+  spawnBurst(state.soul.x, state.soul.y, '#ffe3a6', 16, 1.15, { gravity: -0.25 });
+  state.control = 'body';
+  state.soul = null;
+  releaseMovementInputs();
+  Sound.switchIn();
+  showToast('阳光照进回廊 · 灵魂被迫回体');
+  refreshBridges();
+}
+
 function updateGame(dt) {
   const room = state.room;
-  if (!room) return;
+  if (!room || state.failed) return;
   state.stats.time += dt;
 
   updateGateVisuals(dt);
 
   if (state.frozenLeft > 0) {
     state.frozenLeft = Math.max(0, state.frozenLeft - dt);
+    updateParticles(dt);
+    return;
+  }
+
+  updateBoxes(dt);
+  if (state.control === 'soul' && state.soul && isCurrentFloorLit()) {
+    banishSoulBySun();
     updateParticles(dt);
     return;
   }
@@ -1258,16 +1908,26 @@ function updateGame(dt) {
       if (elevator.moving) updateElevator(elevator, dt);
     }
     collectCoins();
+    checkMonsterContact();
     updateParticles(dt);
     return;
   }
 
   if (state.control === 'body') updateBodyControl(dt);
   else updateSoulControl(dt);
+  if (state.completed || state.resetting) {
+    updateParticles(dt);
+    return;
+  }
 
+  updateMonsters(dt);
   refreshBridges();
   collectCoins();
   if (state.completed || state.resetting) {
+    updateParticles(dt);
+    return;
+  }
+  if (checkMonsterContact()) {
     updateParticles(dt);
     return;
   }
@@ -1282,6 +1942,7 @@ function updateGame(dt) {
 function updateVisualsOnly(dt) {
   if (!state.room) return;
   updateGateVisuals(dt);
+  if (state.failed && state.failPulse > 0) state.failPulse = Math.max(0, state.failPulse - dt * 2.4);
   updateParticles(dt);
   if (state.control === 'soul' && state.soul && state.frozenLeft === 0 && !isMachineMoving() && !isSoulOutOfRange()) {
     state.trailTimer -= dt;
@@ -1296,7 +1957,7 @@ function updateVisualsOnly(dt) {
 }
 
 function triggerFall() {
-  if (state.resetting || state.completed) return;
+  if (state.resetting || state.completed || state.failed) return;
   state.resetting = true;
   releaseMovementInputs();
   Sound.fall();
@@ -1313,7 +1974,7 @@ function triggerFall() {
 }
 
 function completeLevel() {
-  if (state.completed) return;
+  if (state.completed || state.failed) return;
   state.completed = true;
   releaseMovementInputs();
   state.particles = [];
